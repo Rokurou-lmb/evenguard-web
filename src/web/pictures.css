@@ -120,3 +120,58 @@ button.picture,
 .gallery input {
   flex: none;
 }
+
+/* Pictures in the notes */
+.preview .paragraph {
+  margin-bottom: 0.75rem;
+}
+
+.embed {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0;
+}
+
+.notes .embed .picture {
+  width: auto;
+  max-width: 100%;
+  min-height: 0;
+  border: 0;
+}
+
+.embed .picture img {
+  width: auto;
+  max-width: 100%;
+  max-height: 24rem;
+  aspect-ratio: auto;
+}
+
+.embed.small .picture img {
+  max-width: min(100%, 14rem);
+  max-height: 12rem;
+}
+
+.embed.full,
+.notes .embed.full .picture,
+.embed.full .picture img {
+  width: 100%;
+  max-height: none;
+}
+
+.embed figcaption {
+  font-style: italic;
+}
+
+.notes .embed select {
+  min-height: 2rem;
+  margin-top: 0.25rem;
+  padding: 0 0.35rem;
+  font-size: 0.85rem;
+}
+
+.notes .upload,
+.editor .upload {
+  align-self: auto;
+  border-color: var(--t-edge, light-dark(#a893ad, #8b6d93));
+  font-weight: 400;
+}

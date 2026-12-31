@@ -1,8 +1,11 @@
-import { type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { Entry, Fields } from "../shared/types.js";
 import { ApiError, api, messageOf } from "./api.js";
 import { Autosave, type SaveState } from "./autosave.js";
+import { embedPictures, resizePicture, type Size, SIZES } from "./embeds.js";
 import { NotesPreview } from "./NotesPreview.js";
+import { Upload } from "./Pictures.js";
+import { shrink } from "./shrink.js";
 import { type Format, formatSelection, newestFirst, newDmNote, newSession, sessionNumber, splitList, toggleTask, toList } from "./sessions.js";
 
 const VIEWS = { write: "Write", both: "Side by side", read: "Preview" } as const;
@@ -256,10 +259,13 @@ function SessionEditor(props: EditorProps) {
   return autosave && <LoadedEditor {...props} autosave={autosave} />;
 }
 
-function LoadedEditor({ autosave, kind, id, characters, sessions, view, onView, onDiscard, onOpenCharacter }: EditorProps & { autosave: Autosave }) {
+function LoadedEditor({ autosave, kind, campaign, id, characters, sessions, view, onView, onDiscard, onOpenCharacter }: EditorProps & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const { fields, body } = state.draft;
   const text = useRef<HTMLTextAreaElement>(null);
+  const [size, setSize] = useState<Size>("medium");
+  const [uploading, setUploading] = useState(false);
+  const [pictureError, setPictureError] = useState("");
   const setField = (change: Fields) => autosave.edit({ fields: { ...autosave.getState().draft.fields, ...change } });
 
   const linked = String(fields.session ?? "");
@@ -271,6 +277,11 @@ function LoadedEditor({ autosave, kind, id, characters, sessions, view, onView, 
     const area = text.current;
     if (!area) return;
     const { start, end, insert, select } = formatSelection(area.value, area.selectionStart, area.selectionEnd, kind);
+    replace(area, start, end, insert);
+    area.setSelectionRange(...select);
+  }
+
+  function replace(area: HTMLTextAreaElement, start: number, end: number, insert: string) {
     area.focus();
     area.setSelectionRange(start, end);
     // execCommand keeps the browser's undo working. The fallback does not.
@@ -278,7 +289,43 @@ function LoadedEditor({ autosave, kind, id, characters, sessions, view, onView, 
       area.setRangeText(insert, start, end, "end");
       autosave.edit({ body: area.value });
     }
-    area.setSelectionRange(...select);
+  }
+
+  /** Puts pictures where the cursor is, or at the end when only the preview is open. */
+  async function addPictures(files: File[]) {
+    setPictureError("");
+    setUploading(true);
+    const names: string[] = [];
+    try {
+      for (const file of files) names.push((await api.addPicture(campaign, kind, id, await shrink(file))).file);
+    } catch (problem) {
+      setPictureError(messageOf(problem));
+    }
+    setUploading(false);
+    if (names.length === 0) return;
+    const area = text.current;
+    if (!area) {
+      const { body: current } = autosave.getState().draft;
+      return autosave.edit({ body: current + embedPictures(current, current.length, current.length, kind, id, names, size).insert });
+    }
+    const { selectionStart: start, selectionEnd: end } = area;
+    const { insert, caption } = embedPictures(area.value, start, end, kind, id, names, size);
+    replace(area, start, end, insert);
+    area.setSelectionRange(caption, caption);
+  }
+
+  function paste(event: ClipboardEvent) {
+    const files = [...event.clipboardData.files];
+    // Text copied from a word processor can come with a picture of itself.
+    if (files.length === 0 || event.clipboardData.types.includes("text/plain")) return;
+    event.preventDefault();
+    void addPictures(files);
+  }
+
+  function drop(event: DragEvent) {
+    if (event.dataTransfer.files.length === 0) return;
+    event.preventDefault();
+    void addPictures([...event.dataTransfer.files]);
   }
 
   function shortcut(event: KeyboardEvent) {
@@ -350,20 +397,37 @@ function LoadedEditor({ autosave, kind, id, characters, sessions, view, onView, 
             ))}
           </div>
         )}
-        <span role="status">{STATUS[state.status]}</span>
+        <div role="group" aria-label="Pictures">
+          <Upload multiple onPick={addPictures} onError={setPictureError}>Add picture</Upload>
+          <select aria-label="Size of new pictures" value={size} onChange={({ target }) => setSize(target.value as Size)}>
+            {Object.entries(SIZES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        </div>
+        <span role="status">{uploading ? "Uploading…" : STATUS[state.status]}</span>
       </div>
+      {pictureError && <p role="alert" className="error">{pictureError}</p>}
       {state.status === "failed" && (
         <p role="alert" className="error">Your text is still here, but it could not be saved: {state.problem} The app keeps trying.</p>
       )}
       <div className="panes">
         {view !== "read" && (
-          <textarea ref={text} aria-label="Notes in Markdown" value={body} onChange={(event) => autosave.edit({ body: event.target.value })} />
+          <textarea
+            ref={text}
+            aria-label="Notes in Markdown"
+            value={body}
+            onChange={(event) => autosave.edit({ body: event.target.value })}
+            onPaste={paste}
+            onDragOver={(event) => event.dataTransfer.types.includes("Files") && event.preventDefault()}
+            onDrop={drop}
+          />
         )}
         {view !== "write" && (
           <NotesPreview
+            campaign={campaign}
             body={body}
             characters={characters}
             onToggleTask={(line) => autosave.edit({ body: toggleTask(autosave.getState().draft.body, line) })}
+            onResize={(start, end, next) => autosave.edit({ body: resizePicture(autosave.getState().draft.body, start, end, next) })}
             onOpenCharacter={onOpenCharacter}
           />
         )}
