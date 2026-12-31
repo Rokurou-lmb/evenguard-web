@@ -1,0 +1,492 @@
+body:has(.sheet) {
+  margin: 0;
+}
+
+.sheet {
+  --wine: light-dark(#7a1b2e, #e58c9c);
+  --banner: light-dark(#7a1b2e, #56101f);
+  --paper: light-dark(#fff, #1b1416);
+  --tint: light-dark(#f7f0f1, #271c1f);
+  --ink: light-dark(#231a1c, #f3eaec);
+  --muted: light-dark(#6b5a5e, #bba9ad);
+  --line: light-dark(#e2d6d8, #43353a);
+  --edge: light-dark(#8f7a7f, #8a757b);
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font: 1rem/1.4 "Alegreya Sans", "Segoe UI", sans-serif;
+}
+
+.sheet * {
+  box-sizing: border-box;
+  min-width: 0;
+  /* Both fonts draw old style digits by default, where 0 looks like the letter o. */
+  font-variant-numeric: lining-nums !important;
+}
+
+.sheet h1,
+.sheet h2,
+.sheet p {
+  margin: 0;
+}
+
+.sheet h1,
+.sheet h2,
+.sheet strong {
+  font-family: Grenze, Georgia, serif;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.sheet h1 {
+  font-size: clamp(2.1rem, 6vw, 2.9rem);
+  overflow-wrap: anywhere;
+}
+
+.sheet h2 {
+  font-size: 1.6rem;
+  color: var(--wine);
+}
+
+.sheet fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.sheet button,
+.sheet input,
+.sheet select,
+.sheet textarea {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+.sheet button,
+.sheet input,
+.sheet select {
+  height: 2.75rem;
+  padding: 0 0.6rem;
+}
+
+.sheet textarea {
+  margin: 0;
+  padding: 0.6rem;
+  resize: vertical;
+}
+
+.sheet button {
+  min-width: 2.75rem;
+  padding: 0 0.9rem;
+  border-color: var(--wine);
+  color: var(--wine);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sheet :disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.sheet :focus-visible {
+  outline: 3px solid light-dark(#1f6feb, #79b0ff);
+  outline-offset: 2px;
+}
+
+.sheet .strong {
+  background: var(--banner);
+  border-color: var(--banner);
+  color: #fff;
+}
+
+.wide {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 2vw, 1.5rem);
+}
+
+.banner {
+  padding: 1rem 0 1.25rem;
+  background: var(--banner);
+  color: #fff;
+}
+
+.sheet .banner button {
+  border: 2px solid #fff;
+  background: transparent;
+  color: #fff;
+}
+
+.sheet .banner button[aria-pressed="true"] {
+  background: #fff;
+  color: #7a1b2e;
+}
+
+.topline,
+.title,
+.vitals .wide,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.75rem;
+}
+
+.topline {
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.title {
+  align-items: flex-end;
+}
+
+.who {
+  flex: 1 1 18rem;
+}
+
+.who p {
+  font-size: 1.1rem;
+}
+
+.switch {
+  display: flex;
+}
+
+.switch button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.switch button:last-child {
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.notice {
+  /* A save problem has to be seen from anywhere on the sheet. */
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 0.75rem 0;
+  background: light-dark(#fff1c9, #4a3a0c);
+}
+
+.notice .wide {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.vitals {
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--tint);
+}
+
+.vitals .wide {
+  align-items: flex-start;
+}
+
+.vitals .row {
+  gap: 0.5rem;
+}
+
+.vitals .row .field {
+  flex-direction: row;
+  align-items: center;
+}
+
+.vitals .full {
+  flex: 1 0 100%;
+}
+
+.vitals b {
+  min-width: 1rem;
+  text-align: center;
+}
+
+.figure,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+}
+
+.field,
+.vitals .figure,
+.side .figure,
+.sheet .quiet {
+  color: var(--muted);
+}
+
+.figure strong {
+  font-size: 2.5rem;
+  line-height: 2.75rem;
+  white-space: nowrap;
+}
+
+.vitals strong,
+.side strong,
+.vitals b,
+.sheet .field > * {
+  color: var(--ink);
+}
+
+.sheet .field > * {
+  flex: none;
+  width: 100%;
+  font-size: 1rem;
+}
+
+.sheet .vitals .number > * {
+  width: 5rem;
+}
+
+.sheet .quiet {
+  opacity: 1;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1.5rem;
+  padding-block: 1.5rem;
+}
+
+.main,
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.main {
+  flex: 999 1 35rem;
+}
+
+.side {
+  flex: 1 1 22rem;
+}
+
+.abilities,
+.grid,
+.texts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14.5rem), 1fr));
+  gap: 1rem;
+}
+
+.grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+  gap: 0.75rem;
+}
+
+.grid.small {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.75rem;
+}
+
+.texts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+}
+
+.ability,
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.9rem 0.9rem 0.5rem;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  padding: 1.25rem;
+}
+
+.panel > button {
+  align-self: flex-start;
+}
+
+.score {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.score h2 {
+  font: 700 1.1rem/1.4 "Alegreya Sans", "Segoe UI", sans-serif;
+}
+
+.score strong {
+  display: block;
+  color: var(--ink);
+  font-size: 3.25rem;
+  line-height: 1;
+}
+
+.score .field {
+  width: 4.25rem;
+}
+
+.sheet .trained {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 400;
+  text-align: left;
+}
+
+.sheet .trained:not(.none) {
+  font-weight: 700;
+}
+
+.trained i {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 2px solid var(--wine);
+  border-radius: 50%;
+  color: var(--wine);
+  font: 700 0.85rem/1.25rem "Alegreya Sans", sans-serif;
+  text-align: center;
+}
+
+.proficient i,
+.expertise i {
+  background: var(--wine);
+  color: var(--paper);
+}
+
+.trained span:nth-child(2) {
+  flex: 1;
+}
+
+.line {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.line .field {
+  flex: 1 1 6rem;
+}
+
+.line .number {
+  flex: 0 0 5rem;
+}
+
+.main .line {
+  flex-wrap: wrap;
+}
+
+.attack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.attack p {
+  font-size: 1.1rem;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2rem;
+}
+
+.sheet .check input {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--wine);
+}
+
+.sheet .remove {
+  flex: none;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  font-size: 1.4rem;
+}
+
+.uses {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.uses > span:first-child {
+  flex: none;
+}
+
+.pips {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.sheet .pip {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  min-width: 2.25rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.pip span {
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 2px solid var(--wine);
+  border-radius: 50%;
+}
+
+.pip[aria-pressed="true"] span {
+  background: var(--wine);
+}
+
+.coins {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5rem 2.75rem;
+  gap: 0.35rem 0.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.item input[type="text"]:last-child {
+  grid-column: 1 / 3;
+}
+
+summary {
+  min-height: 2rem;
+  color: var(--wine, inherit);
+  cursor: pointer;
+}

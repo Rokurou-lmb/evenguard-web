@@ -1,16 +1,18 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { type Entry, type Kind, type StoredFile } from "../shared/types.js";
+import type { Entry } from "../shared/types.js";
 import { api, toId } from "./api.js";
+import { CharacterSheet } from "./character/CharacterSheet.js";
 import { SessionNotes } from "./SessionNotes.js";
-
-/** The field that holds what people call the file. */
-const NAME_FIELD: Record<Kind, string> = { characters: "name", sessions: "title" };
 
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 export function App() {
   const [campaign, setCampaign] = useState<Entry | null>(null);
-  const [open, setOpen] = useState<{ kind: "characters"; id: string } | "sessions" | null>(null);
+  const [open, setOpen] = useState<{ character: string } | "sessions" | null>(null);
+
+  if (campaign !== null && open !== null && open !== "sessions") {
+    return <CharacterSheet key={open.character} campaign={campaign.id} id={open.character} onClose={() => setOpen(null)} />;
+  }
 
   return (
     <main>
@@ -32,15 +34,13 @@ export function App() {
             add="New character"
             load={() => api.listFiles(campaign.id, "characters")}
             create={(id, name) => api.saveFile(campaign.id, "characters", id, { fields: { name }, body: "", version: null })}
-            onOpen={({ id }) => setOpen({ kind: "characters", id })}
+            onOpen={({ id }) => setOpen({ character: id })}
           />
           <h3>Sessions</h3>
           <button onClick={() => setOpen("sessions")}>Open session notes</button>
         </>
-      ) : open === "sessions" ? (
-        <SessionNotes campaign={campaign} onClose={() => setOpen(null)} onOpenCharacter={(id) => setOpen({ kind: "characters", id })} />
       ) : (
-        <Editor campaign={campaign.id} {...open} onClose={() => setOpen(null)} />
+        <SessionNotes campaign={campaign} onClose={() => setOpen(null)} onOpenCharacter={(id) => setOpen({ character: id })} />
       )}
     </main>
   );
@@ -93,59 +93,6 @@ function EntryList({ title, add, load, create, onOpen }: EntryListProps) {
         <button>Add</button>
       </form>
       {error && <p role="alert" className="error">{error}</p>}
-    </section>
-  );
-}
-
-/** A plain text editor that proves saving works. The character sheet replaces it. */
-function Editor({ campaign, kind, id, onClose }: { campaign: string; kind: Kind; id: string; onClose: () => void }) {
-  const [file, setFile] = useState<StoredFile | null>(null);
-  const [text, setText] = useState("");
-  const [status, setStatus] = useState("");
-  const [saving, setSaving] = useState(false);
-
-  useEffect(() => {
-    api.readFile(campaign, kind, id).then(
-      (loaded) => {
-        setFile(loaded);
-        setText(loaded.body);
-      },
-      (problem) => setStatus(messageOf(problem)),
-    );
-  }, [campaign, kind, id]);
-
-  async function save() {
-    if (!file) return;
-    setSaving(true);
-    try {
-      setFile(await api.saveFile(campaign, kind, id, { fields: file.fields, body: text, version: file.version }));
-      setStatus("Saved.");
-    } catch (problem) {
-      setStatus(messageOf(problem));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section>
-      <button onClick={onClose}>Back</button>
-      {file && (
-        <>
-          <h2>{String(file.fields[NAME_FIELD[kind]] ?? id)}</h2>
-          <textarea
-            aria-label="Text"
-            rows={16}
-            value={text}
-            onChange={(event) => {
-              setText(event.target.value);
-              setStatus("");
-            }}
-          />
-          <button onClick={save} disabled={saving}>Save</button>
-        </>
-      )}
-      <p role="status">{status}</p>
     </section>
   );
 }

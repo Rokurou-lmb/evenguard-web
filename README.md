@@ -2,7 +2,15 @@
 
 A self hosted webapp for D&D 5e character sheets and session notes. It stores its data as Markdown files on the server.
 
-You can create campaigns and characters, and write session notes in Markdown. The character sheet comes next; for now you edit a character as plain text.
+You can create campaigns, fill in character sheets, and write session notes in Markdown.
+
+## Character sheet
+
+Open a character and change anything on the sheet. It works out modifiers, proficiency bonus, saves, skills, initiative, passive Perception, attacks and the spell save DC, and saves in the background. Only what you enter goes into the file, never the calculated numbers.
+
+Each character uses the 2014 or the 2024 rules. In the calculations only exhaustion differs. You enter armour class, maximum hit points and base speed yourself, and spells and items are your own text.
+
+Features, Spells, Backstory and Notes are `##` headings in the text of the file. Other `##` headings get their own box on the sheet.
 
 ## Session notes
 
