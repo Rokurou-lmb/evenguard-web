@@ -22,8 +22,7 @@ interface UploadProps {
   children: ReactNode;
   className?: string;
   multiple?: boolean;
-  /** Takes one picture after the other. */
-  onPick: (file: File) => Promise<void>;
+  onPick: (files: File[]) => Promise<void>;
   onError: (message: string) => void;
 }
 
@@ -35,7 +34,7 @@ export function Upload({ children, className = "", multiple, onPick, onError }: 
     setBusy(true);
     onError("");
     try {
-      for (const file of files) await onPick(file);
+      await onPick(files);
     } catch (problem) {
       onError(messageOf(problem));
     }
@@ -53,7 +52,7 @@ export function Upload({ children, className = "", multiple, onPick, onError }: 
         onChange={({ target }) => {
           const files = [...(target.files ?? [])];
           target.value = ""; // So that the same file can be picked again.
-          void pick(files);
+          if (files.length > 0) void pick(files);
         }}
       />
     </label>

@@ -77,6 +77,16 @@ test("other players cannot add or remove pictures", async () => {
   expect(await status(pip, `${mira}/pictures/${file}`)).toBe(404);
 });
 
+test("everyone shares the pictures in session notes, and those in DM notes are only for the DM", async () => {
+  await create(dana, `${demo}/sessions/001-start`, { title: "Start" });
+  await create(dana, `${demo}/dm-notes/plan`, { title: "Plan" });
+  const map = (await send(pip, `${demo}/sessions/001-start`, png("map"))).json().file;
+  for (const client of [dana, quinn]) expect(await status(client, `${demo}/sessions/001-start/pictures/${map}`)).toBe(200);
+  const secret = (await send(dana, `${demo}/dm-notes/plan`, png("secret"))).json().file;
+  expect(await status(dana, `${demo}/dm-notes/plan/pictures/${secret}`)).toBe(200);
+  expect(await status(pip, `${demo}/dm-notes/plan/pictures/${secret}`)).toBe(403);
+});
+
 test("only pictures within the size limit are saved, and only for an existing file", async () => {
   expect((await send(pip, mira, Buffer.from("<svg onload='x'/>"))).statusCode).toBe(415);
   expect((await send(pip, mira, Buffer.from("<svg/>"), "image/svg+xml")).statusCode).toBe(415);

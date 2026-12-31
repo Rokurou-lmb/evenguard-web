@@ -40,6 +40,8 @@ Pictures can be JPEG, PNG, WebP or GIF. The page makes large ones smaller before
 
 Open a campaign and choose **Open session notes**. The notes save in the background while you write. Link to a character with its file name, such as `[[maelis-thornwick]]`, and tick `- [ ]` tasks in the preview.
 
+**Add picture**, pasting or dropping puts pictures where the cursor is. Choose small, medium or full width beside the button, or later below the picture in the preview. In the text it looks like `![Caption|small](../pictures/sessions/…)`, so other Markdown apps show the picture too. Taking a picture out of the text leaves its file in the `pictures` folder.
+
 A new session gets a file name from its number and title, such as `003-the-drowned-lamp.md`. The name stays the same when you change the title. If someone else saves a session while you write in it, the app shows both versions and lets you choose.
 
 ## Sheet and notes together
@@ -85,6 +87,7 @@ data/
     sessions/003-the-drowned-lamp.md
     dm-notes/what-the-keeper-left-behind.md
     pictures/characters/maelis-thornwick/
+    pictures/sessions/003-the-drowned-lamp/
 accounts/
   dana.md
 ```

@@ -17,9 +17,11 @@ interface Props {
 /** Reads the fields only when it changes them, because an upload can take a while. */
 const change = (autosave: Autosave, how: (fields: Fields) => Fields) => autosave.edit({ fields: how(autosave.getState().draft.fields) });
 
-async function upload({ campaign, id, autosave }: Props, picked: File, asPortrait: boolean) {
-  const { file } = await api.addPicture(campaign, "characters", id, await shrink(picked));
-  change(autosave, (fields) => addPicture(fields, file, asPortrait));
+async function upload({ campaign, id, autosave }: Props, picked: File[], asPortrait: boolean) {
+  for (const picture of picked) {
+    const { file } = await api.addPicture(campaign, "characters", id, await shrink(picture));
+    change(autosave, (fields) => addPicture(fields, file, asPortrait));
+  }
 }
 
 /** The main picture beside the name, or a button to add one. */
@@ -31,7 +33,7 @@ export function Portrait(props: Props) {
   }
   return (
     <div>
-      <Upload className="portrait" onPick={(file) => upload(props, file, true)} onError={setError}>Add picture</Upload>
+      <Upload className="portrait" onPick={(files) => upload(props, files, true)} onError={setError}>Add picture</Upload>
       {error && <p role="alert">{error}</p>}
     </div>
   );
@@ -89,7 +91,7 @@ export function Gallery(props: Props) {
           ))}
         </ul>
       )}
-      <Upload multiple onPick={(file) => upload(props, file, false)} onError={setError}>Add pictures</Upload>
+      <Upload multiple onPick={(files) => upload(props, files, false)} onError={setError}>Add pictures</Upload>
       {error && <p role="alert" className="error">{error}</p>}
     </>
   );

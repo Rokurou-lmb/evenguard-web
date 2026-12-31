@@ -2,11 +2,17 @@ import { createContext, useContext } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { Entry } from "../shared/types.js";
+import { pictureUrl } from "./api.js";
+import { pictureAt, readCaption, type Size, SIZES } from "./embeds.js";
+import { Picture } from "./Pictures.js";
 
 interface Props {
+  campaign: string;
   body: string;
   characters: Entry[];
   onToggleTask: (line: number) => void;
+  /** The numbers are where the Markdown of the picture starts and ends. */
+  onResize: (start: number, end: number, size: Size) => void;
   onOpenCharacter: (id: string) => void;
 }
 
@@ -47,6 +53,30 @@ const components: Components = {
     const character = characters.find(({ id }) => id === href.slice(LINK.length));
     if (!character) return <span className="quiet" title="You can't open this character">{children}</span>;
     return <button type="button" className="link" onClick={() => onOpenCharacter(character.id)}>{character.name}</button>;
+  },
+  p({ node, children }) {
+    // A picture brings buttons and a caption, which HTML does not allow in a paragraph.
+    const hasPicture = node?.children.some((child) => child.type === "element" && child.tagName === "img");
+    return hasPicture ? <div className="paragraph">{children}</div> : <p>{children}</p>;
+  },
+  img({ node, src, alt = "" }) {
+    const { campaign, onResize } = useContext(Preview)!;
+    const { caption, size } = readCaption(alt);
+    const picture = typeof src === "string" ? pictureAt(src) : null;
+    const start = node?.position?.start.offset;
+    const end = node?.position?.end.offset;
+    if (!picture) return <img src={src} alt={caption} />;
+    return (
+      <figure className={`embed ${size}`}>
+        <Picture src={pictureUrl(campaign, picture.kind, picture.id, picture.file)} alt={caption || "Picture"} />
+        {caption && <figcaption>{caption}</figcaption>}
+        {start !== undefined && end !== undefined && (
+          <select aria-label="Picture size" value={size} onChange={({ target }) => onResize(start, end, target.value as Size)}>
+            {Object.entries(SIZES).map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+          </select>
+        )}
+      </figure>
+    );
   },
   li({ node, className, children }) {
     return (
