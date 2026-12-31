@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Evenguard Test</string>
+    <string name="starting">Starting Evenguard…</string>
+    <string name="failed">Evenguard could not start. Close the app and open it again.\n\n%1$s</string>
+</resources>
