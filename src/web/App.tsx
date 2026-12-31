@@ -1,11 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
-import { type Entry, type Kind, KINDS, type StoredFile } from "../shared/types.js";
+import { type Entry, type Kind, type StoredFile } from "../shared/types.js";
 import { api, toId } from "./api.js";
-
-const LABELS: Record<Kind, { title: string; add: string }> = {
-  characters: { title: "Characters", add: "New character" },
-  sessions: { title: "Sessions", add: "New session" },
-};
+import { SessionNotes } from "./SessionNotes.js";
 
 /** The field that holds what people call the file. */
 const NAME_FIELD: Record<Kind, string> = { characters: "name", sessions: "title" };
@@ -14,7 +10,7 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 
 export function App() {
   const [campaign, setCampaign] = useState<Entry | null>(null);
-  const [open, setOpen] = useState<{ kind: Kind; id: string } | null>(null);
+  const [open, setOpen] = useState<{ kind: "characters"; id: string } | "sessions" | null>(null);
 
   return (
     <main>
@@ -31,16 +27,18 @@ export function App() {
         <>
           <button onClick={() => setCampaign(null)}>Back to campaigns</button>
           <h2>{campaign.name}</h2>
-          {KINDS.map((kind) => (
-            <EntryList
-              key={kind}
-              {...LABELS[kind]}
-              load={() => api.listFiles(campaign.id, kind)}
-              create={(id, name) => api.saveFile(campaign.id, kind, id, { fields: { [NAME_FIELD[kind]]: name }, body: "", version: null })}
-              onOpen={({ id }) => setOpen({ kind, id })}
-            />
-          ))}
+          <EntryList
+            title="Characters"
+            add="New character"
+            load={() => api.listFiles(campaign.id, "characters")}
+            create={(id, name) => api.saveFile(campaign.id, "characters", id, { fields: { name }, body: "", version: null })}
+            onOpen={({ id }) => setOpen({ kind: "characters", id })}
+          />
+          <h3>Sessions</h3>
+          <button onClick={() => setOpen("sessions")}>Open session notes</button>
         </>
+      ) : open === "sessions" ? (
+        <SessionNotes campaign={campaign} onClose={() => setOpen(null)} onOpenCharacter={(id) => setOpen({ kind: "characters", id })} />
       ) : (
         <Editor campaign={campaign.id} {...open} onClose={() => setOpen(null)} />
       )}
@@ -99,7 +97,7 @@ function EntryList({ title, add, load, create, onOpen }: EntryListProps) {
   );
 }
 
-/** A plain text editor that proves saving works. The character sheet and notes editor replace it. */
+/** A plain text editor that proves saving works. The character sheet replaces it. */
 function Editor({ campaign, kind, id, onClose }: { campaign: string; kind: Kind; id: string; onClose: () => void }) {
   const [file, setFile] = useState<StoredFile | null>(null);
   const [text, setText] = useState("");

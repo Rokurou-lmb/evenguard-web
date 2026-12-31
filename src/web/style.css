@@ -49,3 +49,265 @@ input {
 .error {
   color: light-dark(#a11, #f99);
 }
+
+/* Session notes */
+main:has(.notes) {
+  max-width: 84rem;
+}
+
+.notes {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid light-dark(#d0c2d4, #5b4562);
+  border-radius: 0.5rem;
+  overflow: hidden;
+}
+
+.notes * {
+  box-sizing: border-box;
+}
+
+.notes button,
+.notes input:not([type="checkbox"]) {
+  min-height: 2.75rem;
+  border: 1px solid light-dark(#a893ad, #8b6d93);
+  border-radius: 0.375rem;
+  background: transparent;
+  color: inherit;
+}
+
+.notes button {
+  cursor: pointer;
+}
+
+.notes :focus-visible {
+  outline: 3px solid #e8644c;
+  outline-offset: 1px;
+}
+
+.notes nav {
+  flex: 1 1 17rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: #35203b;
+  color: #fff;
+  color-scheme: dark;
+}
+
+.notes nav p,
+.notes nav ul {
+  margin: 0;
+}
+
+.notes nav li {
+  margin: 0 0 0.25rem;
+}
+
+.notes nav input {
+  flex: 1 1 auto;
+  width: 100%;
+}
+
+.notes nav input::placeholder {
+  color: #dccbe0;
+}
+
+.notes nav input[type="search"] {
+  flex: none;
+}
+
+.notes nav .error {
+  color: #ffb3a3;
+}
+
+.notes nav .primary {
+  border: 0;
+  background: #f0654b;
+  color: #241018;
+  font-weight: 700;
+}
+
+.notes nav li button {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  border: 0;
+  text-align: left;
+}
+
+.notes nav li button[aria-current="true"] {
+  background: #63406d;
+}
+
+.notes nav li b {
+  flex: 0 0 1.75rem;
+}
+
+.notes nav li span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notes nav small {
+  display: block;
+  color: #dccbe0;
+}
+
+.empty {
+  flex: 999 1 26rem;
+  padding: 1rem;
+}
+
+.editor {
+  flex: 999 1 26rem;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1rem clamp(1rem, 2vw, 2rem);
+}
+
+.editor .row,
+.editor [role="group"],
+.editor .panes,
+.editor fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: end;
+}
+
+.editor [role="group"] {
+  gap: 0.25rem;
+}
+
+.editor .row > label {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.editor .row > label:has([type="date"]) {
+  flex: 0 1 auto;
+}
+
+.editor .row > label input {
+  display: block;
+  width: 100%;
+}
+
+.editor .title input {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.editor fieldset {
+  flex: 1 1 14rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  align-items: center;
+}
+
+.editor input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0 0.4rem 0 0;
+  vertical-align: -0.2rem;
+}
+
+.editor .tools {
+  align-items: center;
+}
+
+.editor .tools [role="status"] {
+  margin-left: auto;
+}
+
+.editor button[aria-pressed="true"] {
+  background: #35203b;
+  color: #fff;
+}
+
+.editor .panes {
+  align-items: stretch;
+}
+
+.editor .panes > * {
+  flex: 1 1 18rem;
+  min-width: 0;
+}
+
+.editor textarea {
+  min-height: 32rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid light-dark(#a893ad, #8b6d93);
+  border-radius: 0.375rem;
+  resize: vertical;
+  font-family: ui-monospace, monospace;
+}
+
+.editor p {
+  margin: 0;
+}
+
+.preview {
+  overflow-wrap: anywhere;
+}
+
+.preview p {
+  margin: 0 0 0.75rem;
+}
+
+.preview ul:not(.contains-task-list) {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.preview table {
+  display: block;
+  overflow-x: auto;
+}
+
+.preview img {
+  max-width: 100%;
+}
+
+.preview blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.375rem;
+  background: light-dark(#f5f0f6, #35203b);
+}
+
+.notes .preview .link {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  color: light-dark(#a92c17, #ff9f8c);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.conflict {
+  padding: 1rem;
+  border: 2px solid light-dark(#a92c17, #ff9f8c);
+  border-radius: 0.375rem;
+}
+
+.conflict button {
+  margin: 0.5rem 0.5rem 0 0;
+}
+
+.conflict pre {
+  max-height: 14rem;
+  margin: 0.25rem 0 0;
+  padding: 0.75rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  background: light-dark(#f5f0f6, #35203b);
+}

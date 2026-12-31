@@ -2,7 +2,13 @@
 
 A self hosted webapp for D&D 5e character sheets and session notes. It stores its data as Markdown files on the server.
 
-This is the first skeleton. You can create campaigns, characters and sessions, and edit their text. The character sheet and the session notes editor come next.
+You can create campaigns and characters, and write session notes in Markdown. The character sheet comes next; for now you edit a character as plain text.
+
+## Session notes
+
+Open a campaign and choose **Open session notes**. The notes save in the background while you write. Link to a character with its file name, such as `[[maelis-thornwick]]`, and tick `- [ ]` tasks in the preview.
+
+A new session gets a file name from its number and title, such as `003-the-drowned-lamp.md`. The name stays the same when you change the title. If someone else saves a session while you write in it, the app shows both versions and lets you choose.
 
 ## Run it
 
@@ -72,6 +78,7 @@ npm run typecheck
 | `GET /api/campaigns` | Lists the campaigns |
 | `POST /api/campaigns` | Creates one from `{ id, name }` |
 | `GET /api/campaigns/:campaign/:kind` | Lists the `characters` or `sessions` with their fields |
+| `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |
 | `GET /api/campaigns/:campaign/:kind/:id` | Returns `{ id, fields, body, version }` |
 | `PUT /api/campaigns/:campaign/:kind/:id` | Saves `{ fields, body, version }` |
 
