@@ -144,3 +144,8 @@
   background: var(--t-tint);
   color: var(--t-ink);
 }
+
+:where(:root[data-theme]) ::placeholder {
+  color: var(--t-muted);
+  opacity: 1;
+}

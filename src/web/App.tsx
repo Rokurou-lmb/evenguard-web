@@ -1,14 +1,16 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
-import type { Campaign, Entry } from "../shared/types.js";
+import type { Campaign, Entry, Theme } from "../shared/types.js";
 import { api, messageOf, toId } from "./api.js";
 import { CharacterSheet } from "./character/CharacterSheet.js";
 import { Owner, Players } from "./Members.js";
 import { SessionNotes } from "./SessionNotes.js";
 import { LinkPage, SignInPage, useLinkToken } from "./SignIn.js";
+import { showTheme, ThemePicker } from "./theme.js";
 
 export function App() {
   /** Undefined while loading, null when nobody is signed in. */
   const [username, setUsername] = useState<string | null>();
+  const [theme, setTheme] = useState<Theme | null>(null);
   const [needsSetup, setNeedsSetup] = useState(false);
   const [error, setError] = useState("");
   const [link, closeLink] = useLinkToken();
@@ -17,12 +19,28 @@ export function App() {
     api.me().then(
       (me) => {
         setUsername(me.username);
+        setTheme(me.theme);
+        // The sign-in page keeps the theme that was last used on this device.
+        if (me.username !== null) showTheme(me.theme);
         setNeedsSetup(me.needsSetup);
         setError("");
       },
       (problem) => setError(messageOf(problem)),
     );
   useEffect(() => void refresh(), []);
+
+  async function chooseTheme(next: Theme | null) {
+    setTheme(next);
+    showTheme(next);
+    try {
+      await api.setTheme(next);
+      setError("");
+    } catch (problem) {
+      setTheme(theme);
+      showTheme(theme);
+      setError(messageOf(problem));
+    }
+  }
 
   async function signOut() {
     try {
@@ -46,6 +64,7 @@ export function App() {
       username={username}
       account={
         <p className="account">
+          <ThemePicker theme={theme} onChange={chooseTheme} />
           Signed in as {username} <button onClick={signOut}>Sign out</button>
           {error && <span role="alert" className="error"> {error}</span>}
         </p>

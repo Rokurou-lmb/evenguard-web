@@ -36,6 +36,10 @@ Open a campaign and choose **Open session notes**. The notes save in the backgro
 
 A new session gets a file name from its number and title, such as `003-the-drowned-lamp.md`. The name stays the same when you change the title. If someone else saves a session while you write in it, the app shows both versions and lets you choose.
 
+## Themes
+
+Choose a colour theme at the top of the start page. It is saved with your login, so it is the same on all your devices. The default theme follows the light or dark setting of the device.
+
 ## Run it
 
 You need [Node.js](https://nodejs.org) 22.12 or later.
@@ -105,11 +109,12 @@ npm run typecheck
 
 While you develop, the page is on port 5173, so change the port in the link for the first account.
 
-All requests except the first four need the sign-in cookie.
+All requests except `GET /api/me`, signing in or out, and the two for links need the sign-in cookie.
 
 | Request | What it does |
 | --- | --- |
 | `GET /api/me` | Says who is signed in |
+| `PUT /api/me/theme` | Saves `{ theme }` for whoever is signed in, or `null` for the default |
 | `POST /api/sign-in`, `POST /api/sign-out` | Signs in with `{ username, password }`, or out |
 | `POST /api/links/check` | Says what the one-time link `{ token }` is for |
 | `POST /api/links/use` | Uses it with `{ token, username, password }`. Someone signed in can join with only the token. |

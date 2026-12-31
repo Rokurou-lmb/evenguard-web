@@ -1,7 +1,7 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { type Link, type LinkInfo, MIN_PASSWORD_LENGTH, type Fields } from "../shared/types.js";
+import { type Fields, isTheme, type Link, type LinkInfo, MIN_PASSWORD_LENGTH, type Theme } from "../shared/types.js";
 import { hasCode, isId, MarkdownFiles, StorageError } from "./files.js";
 import { nameIn } from "./storage.js";
 
@@ -27,6 +27,7 @@ interface Account {
   passwordHash: string;
   signIns: Secret[];
   reset: Secret | null;
+  theme: Theme | null;
 }
 
 /**
@@ -84,6 +85,17 @@ export class Accounts extends MarkdownFiles {
     const [username = "", secret = ""] = (token ?? "").split(".");
     const account = await this.find(username);
     return account?.signIns.some((signIn) => this.isValid(signIn, secret)) ? username : null;
+  }
+
+  async themeOf(username: string): Promise<Theme | null> {
+    return (await this.find(username))?.theme ?? null;
+  }
+
+  setTheme(username: string, theme: Theme | null): Promise<void> {
+    return this.exclusive(async () => {
+      const account = await this.find(username);
+      if (account) await this.save({ ...account, theme });
+    });
   }
 
   signOut(token: string): Promise<void> {
@@ -210,6 +222,7 @@ export class Accounts extends MarkdownFiles {
       passwordHash: fields.passwordHash,
       signIns: Array.isArray(fields.signIns) ? fields.signIns.filter(isSecret) : [],
       reset: isSecret(fields.reset) ? fields.reset : null,
+      theme: isTheme(fields.theme) ? fields.theme : null,
     };
   }
 
