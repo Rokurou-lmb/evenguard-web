@@ -45,7 +45,7 @@ const components: Components = {
     const { characters, onOpenCharacter } = useContext(Preview)!;
     if (!href.startsWith(LINK)) return <a href={href} target="_blank" rel="noreferrer">{children}</a>;
     const character = characters.find(({ id }) => id === href.slice(LINK.length));
-    if (!character) return <span className="quiet" title="There is no character with this name yet">{children}</span>;
+    if (!character) return <span className="quiet" title="You can't open this character">{children}</span>;
     return <button type="button" className="link" onClick={() => onOpenCharacter(character.id)}>{character.name}</button>;
   },
   li({ node, className, children }) {
