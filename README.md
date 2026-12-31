@@ -6,6 +6,8 @@ You can create campaigns, fill in character sheets, and write session notes in M
 
 To run it for your table, follow [Set up Evenguard for your table](docs/setup.md).
 
+To try it on a phone without a server, install the [Android test app](docs/android.md).
+
 ## Who can do what
 
 Whoever creates a campaign is its DM, and invites players with one-time links.
@@ -137,7 +139,7 @@ npm run typecheck
 - `src/web` is the React page.
 - `src/shared` has the types that both use.
 
-To release a version, set it in `package.json` and `compose.yaml`, then publish a GitHub release with a tag such as `v0.1.0`. That builds the Docker image and publishes it.
+To release a version, set it in `package.json` and `compose.yaml`, then publish a GitHub release with a tag such as `v0.1.0`. That builds the Docker image and publishes it, and adds the Android test app to the release.
 
 While you develop, the page is on port 5173, so change the port in the link for the first account.
 

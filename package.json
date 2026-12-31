@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "concurrently -k -n server,web \"tsx watch src/server/main.ts\" \"vite\"",
     "build": "vite build && tsc -p tsconfig.server.json",
+    "build:phone": "vite build && vite build -c vite.phone.config.ts",
     "start": "node dist/server/main.js",
     "reset-password": "node dist/server/main.js reset-password",
     "typecheck": "tsc --noEmit -p tsconfig.json",

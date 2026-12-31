@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A twenty-sided die. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,28 L76.5,41 L76.5,67 L54,80 L31.5,67 L31.5,41 Z M54,40 L67,62 L41,62 Z M54,28 L54,40 M76.5,41 L54,40 L31.5,41 M31.5,41 L41,62 L31.5,67 M76.5,41 L67,62 L76.5,67 M41,62 L54,80 L67,62"
+        android:strokeColor="#F0D9A0"
+        android:strokeLineJoin="round"
+        android:strokeWidth="2.2" />
+</vector>
