@@ -12,6 +12,7 @@ import {
   heal,
   type HitPoints,
   normalize,
+  type Regain,
   type Rules,
   signed,
   SKILLS,
@@ -22,10 +23,11 @@ import { api, ApiError } from "../api.js";
 import { Autosave } from "../autosave.js";
 import { type Path, setIn } from "./edit.js";
 import { ListInput, NumberInput, Pips, TextInput } from "./inputs.js";
+import { Rests } from "./Rests.js";
 import { joinSections, splitSections } from "./sections.js";
 
-type Numbers = ReturnType<typeof calculate>;
-type SetField = (path: Path, value: unknown) => void;
+export type Numbers = ReturnType<typeof calculate>;
+export type SetField = (path: Path, value: unknown) => void;
 interface PartProps {
   c: Character;
   n: Numbers;
@@ -37,12 +39,10 @@ interface SheetProps {
   campaign: string;
   id: string;
   onClose: () => void;
-  /** Turns every control off. The server has to enforce the permission itself. */
-  canEdit?: boolean;
 }
 
 /** Loads a character and keeps it saved while it is open. */
-export function CharacterSheet({ campaign, id, onClose, canEdit = true }: SheetProps) {
+export function CharacterSheet({ campaign, id, onClose }: SheetProps) {
   const [autosave, setAutosave] = useState<Autosave | null>(null);
   const [error, setError] = useState("");
 
@@ -83,7 +83,7 @@ export function CharacterSheet({ campaign, id, onClose, canEdit = true }: SheetP
     };
   }, [campaign, id]);
 
-  if (autosave) return <LoadedSheet autosave={autosave} onClose={onClose} canEdit={canEdit} />;
+  if (autosave) return <LoadedSheet autosave={autosave} onClose={onClose} />;
   return (
     <main>
       <button onClick={onClose}>Back</button>
@@ -92,7 +92,7 @@ export function CharacterSheet({ campaign, id, onClose, canEdit = true }: SheetP
   );
 }
 
-function LoadedSheet({ autosave, onClose, canEdit }: { autosave: Autosave; onClose: () => void; canEdit: boolean }) {
+function LoadedSheet({ autosave, onClose }: { autosave: Autosave; onClose: () => void }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const set: SetField = (path, value) => autosave.edit({ fields: setIn(autosave.getState().draft.fields, path, value) });
 
@@ -111,9 +111,9 @@ function LoadedSheet({ autosave, onClose, canEdit }: { autosave: Autosave; onClo
         <div className="wide">
           <div className="topline">
             <button type="button" onClick={close}>Back</button>
-            {canEdit ? <span role="status">{STATUS[state.status]}</span> : <span>You can read this character but not change it.</span>}
+            <span role="status">{STATUS[state.status]}</span>
           </div>
-          <fieldset disabled={!canEdit} className="title">
+          <div className="title">
             <div className="who">
               <h1>{c.name || "Unnamed character"}</h1>
               <p>{who.filter(Boolean).join(" ")}</p>
@@ -134,7 +134,7 @@ function LoadedSheet({ autosave, onClose, canEdit }: { autosave: Autosave; onClo
                 ))}
               </div>
             </div>
-          </fieldset>
+          </div>
         </div>
       </header>
 
@@ -166,7 +166,7 @@ function LoadedSheet({ autosave, onClose, canEdit }: { autosave: Autosave; onClo
         </div>
       )}
 
-      <fieldset disabled={!canEdit}>
+      <div>
         <Vitals {...part} />
         <div className="wide columns">
           <div className="main">
@@ -181,7 +181,7 @@ function LoadedSheet({ autosave, onClose, canEdit }: { autosave: Autosave; onClo
             <Inventory {...part} />
           </div>
         </div>
-      </fieldset>
+      </div>
     </div>
   );
 }
@@ -263,6 +263,7 @@ function Vitals({ c, n, set }: PartProps) {
             <button type="button" aria-label="More exhaustion" disabled={c.exhaustion === 6} onClick={() => set(["exhaustion"], c.exhaustion + 1)}>+</button>
           </div>
         </div>
+        <Rests c={c} n={n} set={set} />
         {c.exhaustion > 0 && <p className="full"><b>Exhaustion {c.exhaustion}:</b> {effect}</p>}
         {hp.current === 0 && (
           <div className="full row">
@@ -444,6 +445,16 @@ function Spellcasting({ c, n, set }: PartProps) {
           <Pips label={`Level ${level} slot`} count={max} filled={max - used} onChange={(left) => set(["spellcasting", "slots", level, "used"], max - left)} />
         </div>
       ))}
+      {Object.keys(slots).length > 0 && (
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={c.spellcasting.shortRest}
+            onChange={(event) => set(["spellcasting", "shortRest"], event.target.checked || undefined)}
+          />
+          Slots return on a short rest, as for Warlocks
+        </label>
+      )}
       <details>
         <summary>Set the number of slots</summary>
         <div className="grid small">
@@ -468,7 +479,7 @@ function Spellcasting({ c, n, set }: PartProps) {
 function Resources({ c, set }: PartProps) {
   return (
     <Panel title="Limited uses">
-      {c.resources.map(({ name, max, used }, i) => (
+      {c.resources.map(({ name, max, used, regain }, i) => (
         <div key={i} className="attack">
           <div className="line">
             <TextInput label="Name" value={name} onChange={(v) => set(["resources", i, "name"], v)} />
@@ -483,10 +494,32 @@ function Resources({ c, set }: PartProps) {
               <NumberInput label="Used" value={used} min={0} max={max} onChange={(v) => set(["resources", i, "used"], v)} />
             )}
           </div>
+          <div className="line">
+            <RegainSelect label="Short rest returns" value={regain.shortRest} onChange={(v) => set(["resources", i, "regain", "shortRest"], v)} />
+            <RegainSelect label="Long rest returns" value={regain.longRest} onChange={(v) => set(["resources", i, "regain", "longRest"], v)} />
+          </div>
         </div>
       ))}
-      <button type="button" onClick={() => set(["resources", c.resources.length], { name: "", max: 1, used: 0 })}>Add limited use</button>
+      <button type="button" onClick={() => set(["resources", c.resources.length], { name: "", max: 1, used: 0, regain: { longRest: "all" } })}>Add limited use</button>
     </Panel>
+  );
+}
+
+function RegainSelect({ label, value, onChange }: { label: string; value: Regain | undefined; onChange: (value: Regain | undefined) => void }) {
+  // A number typed into the file by hand stays available.
+  const counts = [1, 2, 3, ...(typeof value === "number" && value > 3 ? [value] : [])];
+  return (
+    <label className="field">
+      {label}
+      <select
+        value={value ?? ""}
+        onChange={({ target }) => onChange(target.value === "" ? undefined : target.value === "all" ? "all" : Number(target.value))}
+      >
+        <option value="">None</option>
+        {counts.map((count) => <option key={count} value={count}>{count}</option>)}
+        <option value="all">All</option>
+      </select>
+    </label>
   );
 }
 

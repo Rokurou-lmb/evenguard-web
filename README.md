@@ -10,6 +10,8 @@ Open a character and change anything on the sheet. It works out modifiers, profi
 
 Each character uses the 2014 or the 2024 rules. In the calculations only exhaustion differs. You enter armour class, maximum hit points and base speed yourself, and spells and items are your own text.
 
+A long rest and a short rest follow the rules of the character's edition. The app rolls no dice: on a short rest you enter how many hit dice you spend and the hit points they restore.
+
 Features, Spells, Backstory and Notes are `##` headings in the text of the file. Other `##` headings get their own box on the sheet.
 
 ## Session notes

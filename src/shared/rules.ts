@@ -64,7 +64,8 @@ export interface Character {
   inspiration: boolean;
   deathSaves: { successes: number; failures: number };
   attacks: Attack[];
-  spellcasting: { ability: Ability | null; slots: Record<string, { max: number; used: number }> };
+  /** `shortRest` marks slots that also return on a short rest, as a Warlock's do. */
+  spellcasting: { ability: Ability | null; shortRest: boolean; slots: Record<string, { max: number; used: number }> };
   resources: Resource[];
   coins: Record<Coin, number>;
   inventory: Item[];
@@ -155,7 +156,7 @@ export function normalize(input: unknown): Character {
       damage: text(a.damage),
       damageType: text(a.damageType),
     })),
-    spellcasting: { ability: isAbility(casting.ability) ? casting.ability : null, slots },
+    spellcasting: { ability: isAbility(casting.ability) ? casting.ability : null, shortRest: casting.shortRest === true, slots },
     resources: list(c.resources).map(record).map((x) => {
       const top = int(x.max, 0, 999, 0);
       return { name: text(x.name), max: top, used: int(x.used, 0, top, 0), regain: regain(x.regain) };
@@ -233,4 +234,62 @@ export function takeDamage(hp: HitPoints, amount: number): HitPoints {
 /** Healing stops at the maximum, which exhaustion can lower under the 2014 rules. */
 export function heal(hp: HitPoints, amount: number, maxHp: number = hp.max): HitPoints {
   return { ...hp, current: Math.max(hp.current, Math.min(maxHp, hp.current + Math.max(0, amount))) };
+}
+
+/** What comes back of a limited use. A long rest is also good for whatever a short rest restores. */
+function regained({ used, regain }: Resource, rest: "short" | "long"): number {
+  const back = (value: Regain | undefined) => (value === "all" ? used : (value ?? 0));
+  return Math.min(used, rest === "short" ? back(regain.shortRest) : Math.max(back(regain.shortRest), back(regain.longRest)));
+}
+
+const restoreResources = (resources: Resource[], rest: "short" | "long"): Resource[] =>
+  resources.map((resource) => ({ ...resource, used: resource.used - regained(resource, rest) }));
+
+function restoreSlots(spellcasting: Character["spellcasting"]): Character["spellcasting"] {
+  const slots = Object.fromEntries(Object.entries(spellcasting.slots).map(([level, slot]) => [level, { ...slot, used: 0 }]));
+  return { ...spellcasting, slots };
+}
+
+/** Both editions need a hit point to start a long rest. Only 2024 also asks it for a short one. */
+export const canRest = (c: Character, rest: "short" | "long"): boolean =>
+  c.exhaustion < 6 && (c.hp.current > 0 || (rest === "short" && c.rules === "2014"));
+
+/** `dice` holds how many hit dice each class spends, and `healed` what they restored, rolled at the table. */
+export function shortRest(c: Character, dice: number[], healed: number): Character {
+  const { maxHp } = calculate(c);
+  const hp = heal(c.hp, healed, maxHp);
+  return {
+    ...c,
+    hp,
+    deathSaves: hp.current > 0 ? { successes: 0, failures: 0 } : c.deathSaves,
+    classes: c.classes.map((k, i) => ({ ...k, hitDiceUsed: Math.min(k.level, k.hitDiceUsed + (dice[i] ?? 0)) })),
+    spellcasting: c.spellcasting.shortRest ? restoreSlots(c.spellcasting) : c.spellcasting,
+    resources: restoreResources(c.resources, "short"),
+  };
+}
+
+/**
+ * 2024 returns every hit die. 2014 returns half of the total, at least one, and lowers exhaustion only
+ * with food and drink (`fed`). With several classes the largest dice return first.
+ */
+export function longRest(c: Character, fed: boolean): Character {
+  const total = c.classes.reduce((sum, k) => sum + k.level, 0);
+  let back = c.rules === "2024" ? total : Math.max(1, Math.floor(total / 2));
+  const classes = c.classes.map((k) => ({ ...k }));
+  for (const k of [...classes].sort((a, b) => b.hitDie - a.hitDie)) {
+    const restored = Math.min(back, k.hitDiceUsed);
+    k.hitDiceUsed -= restored;
+    back -= restored;
+  }
+  const exhaustion = c.rules === "2024" || fed ? Math.max(0, c.exhaustion - 1) : c.exhaustion;
+  const { maxHp } = exhaustionEffects(c.rules, exhaustion, c.speed, c.hp.max);
+  return {
+    ...c,
+    exhaustion,
+    classes,
+    hp: { ...c.hp, current: maxHp, temp: 0 },
+    deathSaves: { successes: 0, failures: 0 },
+    spellcasting: restoreSlots(c.spellcasting),
+    resources: restoreResources(c.resources, "long"),
+  };
 }
