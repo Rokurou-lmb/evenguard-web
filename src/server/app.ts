@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import type { Campaign, Entry, Kind, LinkInfo, Me, Members, PartyMember, Role, SaveRequest, StoredFile } from "../shared/types.js";
+import type { Campaign, Entry, Kind, LinkInfo, Me, Members, RegisterEntry, Role, SaveRequest, StoredFile } from "../shared/types.js";
 import { isPicture, isTheme, KINDS, MAX_PICTURE_MB } from "../shared/types.js";
 import { type Accounts, SIGN_IN_DAYS } from "./accounts.js";
 import { StorageError } from "./files.js";
@@ -205,6 +205,8 @@ function addCampaigns(app: FastifyInstance, storage: Storage): void {
 const owns = ({ fields }: Pick<Entry, "fields">, username: string) => nameIn(fields.owner) === username;
 
 function addFiles(app: FastifyInstance, storage: Storage): void {
+  app.get<{ Params: { campaign: string } }>("/api/campaigns/:campaign/register", (request) => readRegister(storage, request));
+
   /** Players see only their own characters. Everything else in here is already checked. */
   const isLimited = ({ role }: FastifyRequest, kind: Kind) => kind === "characters" && role !== "dm";
 
@@ -275,16 +277,6 @@ function addPictures(app: FastifyInstance, storage: Storage): void {
     if (params.kind === "characters" && role !== "dm") await readOwn(storage, params.campaign, params.id, username);
   }
 
-  /** The main pictures of the players' characters. Those of the DM's own characters could give something away. */
-  async function party(campaign: string): Promise<PartyMember[]> {
-    const players = playersOf((await storage.readCampaign(campaign)).fields);
-    return (await storage.listFiles(campaign, "characters")).flatMap(({ id, name, fields }) =>
-      isPicture(fields.portrait) && players.includes(nameIn(fields.owner) ?? "") ? [{ id, name, portrait: fields.portrait }] : [],
-    );
-  }
-
-  app.get<{ Params: { campaign: string } }>("/api/campaigns/:campaign/party", ({ params }) => party(params.campaign));
-
   app.post<OfFile & { Body: Buffer }>("/api/campaigns/:campaign/:kind/:id/pictures", { schema, bodyLimit: MAX_PICTURE_MB * 1024 * 1024 }, async (request) => {
     const { campaign, kind, id } = request.params;
     await checkAccess(request);
@@ -294,7 +286,7 @@ function addPictures(app: FastifyInstance, storage: Storage): void {
 
   app.get<OfPicture>("/api/campaigns/:campaign/:kind/:id/pictures/:picture", { schema }, async (request, reply) => {
     const { campaign, kind, id, picture } = request.params;
-    const isShared = kind === "characters" && (await party(campaign)).some((member) => member.id === id && member.portrait === picture);
+    const isShared = kind === "characters" && (await readRegister(storage, request)).some((entry) => entry.id === id && entry.portrait === picture);
     if (!isShared) await checkAccess(request);
     const content = await storage.readPicture(campaign, kind, id, picture);
     return reply
@@ -310,6 +302,30 @@ function addPictures(app: FastifyInstance, storage: Storage): void {
     await storage.removePicture(campaign, kind, id, picture);
     return {};
   });
+}
+
+/** The characters of a campaign that the person asking may know about. NPCs stay secret until the DM reveals them. */
+async function readRegister(
+  storage: Storage,
+  { params, role, username }: { params: { campaign: string }; role: Role; username: string },
+): Promise<RegisterEntry[]> {
+  const players = playersOf((await storage.readCampaign(params.campaign)).fields);
+  const isDm = role === "dm";
+  const entries = (await storage.listFiles(params.campaign, "characters")).map(({ id, name, fields, error }): RegisterEntry => {
+    const owner = nameIn(fields.owner);
+    const npc = owner === null || !players.includes(owner);
+    return {
+      id,
+      name,
+      portrait: isPicture(fields.portrait) ? fields.portrait : null,
+      about: nameIn(fields.about) ?? "",
+      npc,
+      visible: !npc || fields.revealed === true,
+      canOpen: isDm || owner === username,
+      ...(isDm && { owner, error }),
+    };
+  });
+  return isDm ? entries : entries.filter(({ visible }) => visible);
 }
 
 /** Answers as if other players' characters did not exist. */

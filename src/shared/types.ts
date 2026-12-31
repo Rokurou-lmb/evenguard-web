@@ -36,11 +36,24 @@ export const isPicture = (value: unknown): value is string => typeof value === "
 export const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export const MAX_PICTURE_MB = 10;
 
-/** What everyone in a campaign sees of a player's character. */
-export interface PartyMember {
+/** A character in the register of a campaign. Players get only what they may know about it. */
+export interface RegisterEntry {
   id: string;
   name: string;
-  portrait: string;
+  /** The file of the main picture, or null. */
+  portrait: string | null;
+  /** What everyone may read about the character. */
+  about: string;
+  /** True when no player plays the character. */
+  npc: boolean;
+  /** Whether players see it too. Always true for their own characters. */
+  visible: boolean;
+  /** Whether the person asking may open the sheet. */
+  canOpen: boolean;
+  /** Who plays it. Only the DM gets this. */
+  owner?: string | null;
+  /** Set when the file cannot be read. Only the DM gets this. */
+  error?: string;
 }
 
 export type Role = "dm" | "player";

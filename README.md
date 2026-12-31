@@ -14,13 +14,23 @@ Whoever creates a campaign is its DM, and invites players with one-time links.
 | --- | --- | --- |
 | Own characters | Edit | Edit |
 | Other characters | Edit | No access |
+| NPC sheets | Edit | No access |
 | Session notes | Edit | Edit |
-| Main picture of a player's character | See | See |
+| Name, main picture and public text of players' characters and revealed NPCs | See | See |
+| Hidden NPCs | Edit | No access |
 | Gallery of other characters | Edit | No access |
 | DM notes | Edit | No access |
 | Invites and new passwords | Yes | No |
 
-The server checks this on every request. A player can still read the names of other characters where the session notes mention them.
+The server checks this on every request. A player can still read the names of hidden NPCs where the session notes mention them.
+
+## Character register
+
+The campaign page lists the party and the NPCs. The DM adds NPCs there, and each has the same sheet as a player's character. A character that no player plays is an NPC. To make a character for a player, the DM adds it and chooses who plays it.
+
+An NPC stays hidden from the players until the DM presses **Reveal**. Then they see its name, its main picture and the text under **Character register** on its sheet, but never the sheet itself. **Hide** takes it back.
+
+In the notes, type `@` and a part of a name to tag a character. Choose one with the arrow keys and Enter, or with a click. The tag is the file name, such as `@maelis-thornwick`, and the preview shows the current name. A tag opens the sheet for whoever may open it, and what the register says for everyone else. If you tag a hidden NPC in session notes, the app tells you that players can read the tag.
 
 ## Character sheet
 
@@ -32,13 +42,13 @@ A long rest and a short rest follow the rules of the character's edition. The ap
 
 Features, Spells, Backstory and Notes are `##` headings in the text of the file. Other `##` headings get their own box on the sheet.
 
-**Add picture** at the top of the sheet sets the main picture. Everyone in the campaign sees it on the campaign page. The **Pictures** box is a gallery for the character's player and the DM, and any picture in it can become the main one. The main pictures of the DM's own characters stay hidden from the players.
+**Add picture** at the top of the sheet sets the main picture. Everyone in the campaign sees it in the character register. The **Pictures** box is a gallery for the character's player and the DM, and any picture in it can become the main one. The main picture of an NPC stays hidden from the players until the DM reveals the NPC.
 
 Pictures can be JPEG, PNG, WebP or GIF. The page makes large ones smaller before it sends them, and removes the location that a phone stores in a photo.
 
 ## Session notes
 
-Open a campaign and choose **Open session notes**. The notes save in the background while you write. Link to a character with its file name, such as `[[maelis-thornwick]]`, and tick `- [ ]` tasks in the preview.
+Open a campaign and choose **Open session notes**. The notes save in the background while you write. Tag a character with `@`, and tick `- [ ]` tasks in the preview.
 
 **Add picture**, pasting or dropping puts pictures where the cursor is. Choose small, medium or full width beside the button, or later below the picture in the preview. In the text it looks like `![Caption|small](../pictures/sessions/…)`, so other Markdown apps show the picture too. Taking a picture out of the text leaves its file in the `pictures` folder.
 
@@ -107,6 +117,8 @@ hp: { current: 19, max: 27, temp: 0 }
 Does not trust the harbourmaster.
 ```
 
+A character can have `about`, the text in the register, and an NPC has `revealed: true` once players may know it. Links such as `[[maelis-thornwick]]` work like tags.
+
 You can also edit the files by hand. The app keeps comments and fields it does not know. If a file changed after the page loaded it, the app refuses to save over it.
 
 Git ignores the `data` and `accounts` folders, because this repository is public. Back them up yourself.
@@ -148,7 +160,7 @@ All requests except `GET /api/me`, signing in or out, and the two for links need
 | `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |
 | `GET /api/campaigns/:campaign/:kind/:id` | Returns `{ id, fields, body, version }` |
 | `PUT /api/campaigns/:campaign/:kind/:id` | Saves `{ fields, body, version }` |
-| `GET /api/campaigns/:campaign/party` | Lists the players' characters that have a main picture, as `{ id, name, portrait }` |
+| `GET /api/campaigns/:campaign/register` | Lists the characters that the person asking may know about, as `{ id, name, portrait, about, npc, visible, canOpen }`. The DM also gets `owner`. |
 | `POST /api/campaigns/:campaign/:kind/:id/pictures` | Saves the picture in the body, up to 10 MB, and returns `{ file }` |
 | `GET`, `DELETE /api/campaigns/:campaign/:kind/:id/pictures/:file` | Returns or removes a picture |
 

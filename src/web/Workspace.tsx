@@ -98,6 +98,7 @@ export function Workspace({ campaign, start, onClose }: Props) {
             key={character}
             campaign={campaign.id}
             id={character}
+            isDm={campaign.role === "dm"}
             onReady={(autosave) => (sheet.current = autosave)}
             onShowNotes={split ? undefined : showNotes}
             onClose={() => (split ? setOpen({ character: null, notes }) : onClose())}

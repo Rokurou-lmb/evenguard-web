@@ -1,6 +1,6 @@
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type PartyMember, PICTURE_TYPES } from "../shared/types.js";
-import { api, messageOf, pictureUrl } from "./api.js";
+import { type ReactNode, useRef, useState } from "react";
+import { PICTURE_TYPES } from "../shared/types.js";
+import { messageOf } from "./api.js";
 
 /** A picture that opens in full size when it is pressed. */
 export function Picture({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
@@ -56,28 +56,5 @@ export function Upload({ children, className = "", multiple, onPick, onError }: 
         }}
       />
     </label>
-  );
-}
-
-/** The main pictures of the players' characters, for everyone in the campaign. */
-export function Party({ campaign }: { campaign: string }) {
-  const [party, setParty] = useState<PartyMember[]>([]);
-  const [error, setError] = useState("");
-  useEffect(() => void api.listParty(campaign).then(setParty, (problem) => setError(messageOf(problem))), [campaign]);
-
-  if (error) return <p role="alert" className="error">{error}</p>;
-  if (party.length === 0) return null;
-  return (
-    <section>
-      <h3>The party</h3>
-      <ul className="party">
-        {party.map(({ id, name, portrait }) => (
-          <li key={id}>
-            <Picture src={pictureUrl(campaign, "characters", id, portrait)} alt={name} />
-            {name}
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }

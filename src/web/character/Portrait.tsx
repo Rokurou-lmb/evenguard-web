@@ -59,7 +59,7 @@ export function Gallery(props: Props) {
 
   return (
     <>
-      <p className="quiet">Everyone in the campaign sees a player's main picture. The others are only for the player and the DM.</p>
+      <p className="quiet">Everyone in the campaign sees the main picture of a player's character, and of an NPC once the DM reveals it. The others are only for the player and the DM.</p>
       {c.pictures.length > 0 && (
         <ul className="gallery">
           {c.pictures.map(({ file, caption }, index) => (

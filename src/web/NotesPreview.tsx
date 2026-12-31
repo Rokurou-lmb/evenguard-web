@@ -1,15 +1,17 @@
-import { createContext, useContext } from "react";
+import { createContext, useContext, useState } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
-import type { Entry } from "../shared/types.js";
+import type { RegisterEntry } from "../shared/types.js";
 import { pictureUrl } from "./api.js";
 import { pictureAt, readCaption, type Size, SIZES } from "./embeds.js";
+import { splitMentions } from "./mentions.js";
 import { Picture } from "./Pictures.js";
+import { RegisterCard } from "./Register.js";
 
 interface Props {
   campaign: string;
   body: string;
-  characters: Entry[];
+  register: RegisterEntry[];
   onToggleTask: (line: number) => void;
   /** The numbers are where the Markdown of the picture starts and ends. */
   onResize: (start: number, end: number, size: Size) => void;
@@ -24,8 +26,10 @@ interface TextNode {
 }
 
 const LINK = "#character-";
+/** An @ tag, which stays plain text when there is no such character. */
+const TAG = "#tag-";
 
-/** Turns [[maelis-thornwick]] into a link. Code and existing links stay as they are. */
+/** Turns [[maelis-thornwick]] and @maelis-thornwick into links. Code and existing links stay as they are. */
 function characterLinks() {
   const visit = (node: TextNode): void => {
     if (!node.children || node.type === "link") return;
@@ -34,9 +38,9 @@ function characterLinks() {
         visit(child);
         return [child];
       }
-      return (child.value ?? "").split(/\[\[([a-z0-9-]+)\]\]/).flatMap((part, index): TextNode[] => {
-        if (index % 2 === 1) return [{ type: "link", url: LINK + part, children: [{ type: "text", value: part }] }];
-        return part ? [{ type: "text", value: part }] : [];
+      return splitMentions(child.value ?? "").map(({ text, id, certain }): TextNode => {
+        const plain = { type: "text", value: text };
+        return id === undefined ? plain : { type: "link", url: (certain ? LINK : TAG) + id, children: [plain] };
       });
     });
   };
@@ -48,11 +52,20 @@ const TaskLine = createContext(0);
 
 const components: Components = {
   a({ href = "", children }) {
-    const { characters, onOpenCharacter } = useContext(Preview)!;
-    if (!href.startsWith(LINK)) return <a href={href} target="_blank" rel="noreferrer">{children}</a>;
-    const character = characters.find(({ id }) => id === href.slice(LINK.length));
-    if (!character) return <span className="quiet" title="You can't open this character">{children}</span>;
-    return <button type="button" className="link" onClick={() => onOpenCharacter(character.id)}>{character.name}</button>;
+    const { campaign, register, onOpenCharacter } = useContext(Preview)!;
+    const [showsCard, setShowsCard] = useState(false);
+    const prefix = [LINK, TAG].find((start) => href.startsWith(start));
+    if (!prefix) return <a href={href} target="_blank" rel="noreferrer">{children}</a>;
+    const character = register.find(({ id }) => id === href.slice(prefix.length));
+    if (!character) return prefix === TAG ? children : <span className="quiet" title="You can't open this character">{children}</span>;
+    return (
+      <>
+        <button type="button" className="link" onClick={() => (character.canOpen ? onOpenCharacter(character.id) : setShowsCard(true))}>
+          {character.name}
+        </button>
+        {showsCard && <RegisterCard campaign={campaign} entry={character} onClose={() => setShowsCard(false)} />}
+      </>
+    );
   },
   p({ node, children }) {
     // A picture brings buttons and a caption, which HTML does not allow in a paragraph.

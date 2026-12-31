@@ -1,9 +1,11 @@
 import { type ClipboardEvent, type DragEvent, type FormEvent, type KeyboardEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import type { Entry, Fields } from "../shared/types.js";
+import type { Campaign, Entry, Fields, RegisterEntry } from "../shared/types.js";
 import { ApiError, api, messageOf } from "./api.js";
 import { Autosave, type SaveState } from "./autosave.js";
 import { embedPictures, resizePicture, type Size, SIZES } from "./embeds.js";
+import { hiddenIn } from "./mentions.js";
 import { NotesPreview } from "./NotesPreview.js";
+import { NotesText } from "./NotesText.js";
 import { Upload } from "./Pictures.js";
 import { shrink } from "./shrink.js";
 import { type Format, formatSelection, newestFirst, newDmNote, newSession, sessionNumber, splitList, toggleTask, toList } from "./sessions.js";
@@ -37,7 +39,7 @@ const WORDS = {
 
 interface Props {
   kind: NotesKind;
-  campaign: Entry;
+  campaign: Campaign;
   /** Starts with the newest session, for someone who opens the notes beside a sheet. */
   openNewest: boolean;
   /** The character whose sheet is open beside the notes. */
@@ -53,7 +55,7 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
   const [files, setFiles] = useState<Entry[] | null>(null);
   /** The sessions that a DM note can belong to. */
   const [sessions, setSessions] = useState<Entry[]>([]);
-  const [characters, setCharacters] = useState<Entry[]>([]);
+  const [register, setRegister] = useState<RegisterEntry[]>([]);
   const [search, setSearch] = useState("");
   const [title, setTitle] = useState("");
   const [view, setView] = useState<View>("both");
@@ -64,11 +66,13 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
   const startNewest = useRef(openNewest);
 
   useEffect(() => {
-    api.listFiles(campaign.id, "characters").then(setCharacters, (problem) => setError(messageOf(problem)));
     if (kind === "dm-notes") {
       api.listFiles(campaign.id, "sessions").then((found) => setSessions(newestFirst(found)), (problem) => setError(messageOf(problem)));
     }
   }, [campaign.id, kind]);
+
+  // Read again now and then, because the DM reveals NPCs and people rename characters while the notes are open.
+  useEffect(() => void api.listRegister(campaign.id).then(setRegister, (problem) => setError(messageOf(problem))), [campaign.id, openId, shownCharacter]);
 
   useEffect(() => {
     let active = true;
@@ -122,7 +126,7 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
     <div className="notes">
       <nav aria-label={words.many}>
         <button type="button" onClick={() => leave(onClose)}>{shownCharacter === null ? `Back to ${campaign.name}` : "Close notes"}</button>
-        <CharacterChoice characters={characters} shown={shownCharacter} onOpen={onOpenCharacter} />
+        <CharacterChoice characters={register.filter(({ canOpen }) => canOpen)} shown={shownCharacter} onOpen={onOpenCharacter} />
         <form onSubmit={create}>
           <input aria-label={words.create} placeholder={words.create} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
           <button className="primary">Create</button>
@@ -152,7 +156,7 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
           kind={kind}
           campaign={campaign.id}
           id={openId}
-          characters={characters}
+          register={register}
           sessions={sessions}
           view={view}
           onView={setView}
@@ -171,7 +175,7 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
 }
 
 /** Opens a sheet beside the notes: a button for a single character, or a list of them. */
-function CharacterChoice({ characters, shown, onOpen }: { characters: Entry[]; shown: string | null; onOpen: (id: string) => void }) {
+function CharacterChoice({ characters, shown, onOpen }: { characters: RegisterEntry[]; shown: string | null; onOpen: (id: string) => void }) {
   const [only] = characters;
   if (!only) return null;
   if (characters.length === 1) {
@@ -191,7 +195,7 @@ interface EditorProps {
   kind: NotesKind;
   campaign: string;
   id: string;
-  characters: Entry[];
+  register: RegisterEntry[];
   sessions: Entry[];
   view: View;
   onView: (view: View) => void;
@@ -259,7 +263,7 @@ function SessionEditor(props: EditorProps) {
   return autosave && <LoadedEditor {...props} autosave={autosave} />;
 }
 
-function LoadedEditor({ autosave, kind, campaign, id, characters, sessions, view, onView, onDiscard, onOpenCharacter }: EditorProps & { autosave: Autosave }) {
+function LoadedEditor({ autosave, kind, campaign, id, register, sessions, view, onView, onDiscard, onOpenCharacter }: EditorProps & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const { fields, body } = state.draft;
   const text = useRef<HTMLTextAreaElement>(null);
@@ -271,7 +275,11 @@ function LoadedEditor({ autosave, kind, campaign, id, characters, sessions, view
   const linked = String(fields.session ?? "");
   const present = toList(fields.characters);
   // Someone may have listed a character that has no file.
-  const known = new Map([...present.map((name) => [name, name] as const), ...characters.map(({ id: key, name }) => [key, name] as const)]);
+  const known = new Map([...present.map((name) => [name, name] as const), ...register
+    // An NPC joins this list only by hand, so that it stays short and gives nobody away.
+    .filter(({ id: key, npc }) => !npc || present.includes(key))
+    .map(({ id: key, name }) => [key, name] as const)]);
+  const hidden = kind === "sessions" ? hiddenIn(body, register) : [];
 
   function format(kind: Format) {
     const area = text.current;
@@ -409,10 +417,17 @@ function LoadedEditor({ autosave, kind, campaign, id, characters, sessions, view
       {state.status === "failed" && (
         <p role="alert" className="error">Your text is still here, but it could not be saved: {state.problem} The app keeps trying.</p>
       )}
+      {hidden.length > 0 && (
+        <p className="hint">
+          Players can read these tags here, but the characters are still hidden from them: {hidden.map(({ name, id: key }) => `${name} (${key})`).join(", ")}. You can reveal them on the campaign page.
+        </p>
+      )}
       <div className="panes">
         {view !== "read" && (
-          <textarea
-            ref={text}
+          <NotesText
+            area={text}
+            register={register}
+            onInsert={replace}
             aria-label="Notes in Markdown"
             value={body}
             onChange={(event) => autosave.edit({ body: event.target.value })}
@@ -425,7 +440,7 @@ function LoadedEditor({ autosave, kind, campaign, id, characters, sessions, view
           <NotesPreview
             campaign={campaign}
             body={body}
-            characters={characters}
+            register={register}
             onToggleTask={(line) => autosave.edit({ body: toggleTask(autosave.getState().draft.body, line) })}
             onResize={(start, end, next) => autosave.edit({ body: resizePicture(autosave.getState().draft.body, start, end, next) })}
             onOpenCharacter={onOpenCharacter}

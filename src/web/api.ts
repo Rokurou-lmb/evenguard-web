@@ -1,4 +1,4 @@
-import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, PartyMember, SaveRequest, StoredFile, Theme } from "../shared/types.js";
+import type { Campaign, Entry, Fields, Kind, Link, LinkInfo, Me, Members, RegisterEntry, SaveRequest, StoredFile, Theme } from "../shared/types.js";
 
 /** An answer from the server that is not a success. */
 export class ApiError extends Error {
@@ -55,12 +55,18 @@ export const api = {
   readFile: (campaign: string, kind: Kind, id: string) => call<StoredFile>(filePath(campaign, kind, id)),
   saveFile: (campaign: string, kind: Kind, id: string, request: SaveRequest) =>
     call<StoredFile>(filePath(campaign, kind, id), "PUT", request),
-  listParty: (campaign: string) => call<PartyMember[]>(`${campaignPath(campaign)}/party`),
+  listRegister: (campaign: string) => call<RegisterEntry[]>(`${campaignPath(campaign)}/register`),
   addPicture: (campaign: string, kind: Kind, id: string, picture: Blob) =>
     call<{ file: string }>(`${filePath(campaign, kind, id)}/pictures`, "POST", picture),
   removePicture: (campaign: string, kind: Kind, id: string, file: string) =>
     call(`${filePath(campaign, kind, id)}/pictures/${file}`, "DELETE"),
 };
+
+/** Changes fields of a character and leaves the rest of its file as it is. */
+export async function changeCharacter(campaign: string, id: string, change: (fields: Fields) => Fields): Promise<void> {
+  const { fields, body, version } = await api.readFile(campaign, "characters", id);
+  await api.saveFile(campaign, "characters", id, { fields: change(fields), body, version });
+}
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 

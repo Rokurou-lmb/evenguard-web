@@ -50,19 +50,20 @@ test("everyone sees the main picture, and only the player and the DM see the gal
   expect(answer.headers).toMatchObject({ "content-type": "image/png", "x-content-type-options": "nosniff" });
   expect(await status(quinn, `${mira}/pictures/${other}`)).toBe(404);
   for (const client of [pip, dana]) expect(await status(client, `${mira}/pictures/${other}`)).toBe(200);
-  expect((await quinn.inject(`${demo}/party`)).json()).toEqual([{ id: "mira", name: "Mira", portrait: main }]);
+  expect((await quinn.inject(`${demo}/register`)).json()).toMatchObject([{ id: "mira", name: "Mira", portrait: main }]);
   expect(await status(quinn, mira)).toBe(404);
 
   expect(await status(server.browser(), `${mira}/pictures/${main}`)).toBe(401);
-  expect(await status(server.browser(), `${demo}/party`)).toBe(401);
+  expect(await status(server.browser(), `${demo}/register`)).toBe(401);
 });
 
-test("the main picture of the DM's own character stays hidden from players", async () => {
+test("the main picture of the DM's own character stays hidden from players until the DM reveals it", async () => {
   await create(dana, `${demo}/characters/villain`, { name: "Villain", owner: "dana" });
   const file = (await send(dana, `${demo}/characters/villain`, png("mask"))).json().file;
   await change(dana, `${demo}/characters/villain`, { portrait: file });
-  expect((await pip.inject(`${demo}/party`)).json()).toEqual([]);
   expect(await status(pip, `${demo}/characters/villain/pictures/${file}`)).toBe(404);
+  await change(dana, `${demo}/characters/villain`, { revealed: true });
+  expect(await status(pip, `${demo}/characters/villain/pictures/${file}`)).toBe(200);
 });
 
 test("other players cannot add or remove pictures", async () => {

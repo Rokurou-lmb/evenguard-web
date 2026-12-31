@@ -56,6 +56,8 @@ export interface Character {
   /** The file of the main picture, which the whole campaign sees, or "". */
   portrait: string;
   pictures: Picture[];
+  /** What everyone in the campaign may read about the character. */
+  about: string;
   species: string;
   background: string;
   alignment: string;
@@ -143,6 +145,7 @@ export function normalize(input: unknown): Character {
     name: text(c.name),
     portrait: isPicture(c.portrait) ? c.portrait : "",
     pictures: list(c.pictures).map(record).filter((p) => isPicture(p.file)).map((p) => ({ file: p.file, caption: text(p.caption) })),
+    about: text(c.about),
     species: text(c.species),
     background: text(c.background),
     alignment: text(c.alignment),

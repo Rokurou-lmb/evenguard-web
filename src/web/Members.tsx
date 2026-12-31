@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Entry, Link, Members } from "../shared/types.js";
-import { api, messageOf } from "./api.js";
+import type { Link, Members, RegisterEntry } from "../shared/types.js";
+import { api, changeCharacter, messageOf } from "./api.js";
 import { addressOf } from "./SignIn.js";
 
 /** The DM's list of players, with invites and new passwords. */
@@ -95,28 +95,32 @@ function LinkBox({ title, token, expires }: Link & { title: string }) {
   );
 }
 
+interface OwnerProps {
+  campaign: string;
+  character: RegisterEntry;
+  usernames: string[];
+  onChange: () => Promise<unknown>;
+}
+
 /** Lets the DM choose who plays a character. */
-export function Owner({ campaign, character, usernames }: { campaign: string; character: Entry; usernames: string[] }) {
-  const [owner, setOwner] = useState(String(character.fields.owner ?? ""));
+export function Owner({ campaign, character: { id, owner, error: broken }, usernames, onChange }: OwnerProps) {
   const [error, setError] = useState("");
 
   async function change(next: string) {
     setError("");
     try {
-      const { fields, body, version } = await api.readFile(campaign, "characters", character.id);
-      const { owner: _, ...rest } = fields;
-      await api.saveFile(campaign, "characters", character.id, { fields: next ? { ...fields, owner: next } : rest, body, version });
-      setOwner(next);
+      await changeCharacter(campaign, id, ({ owner: _, ...rest }) => (next ? { ...rest, owner: next } : rest));
+      await onChange();
     } catch (problem) {
       setError(messageOf(problem));
     }
   }
 
-  if (character.error) return null;
+  if (broken) return null;
   return (
     <label className="owner">
-      {" "}Played by{" "}
-      <select value={owner} onChange={(event) => void change(event.target.value)}>
+      Played by{" "}
+      <select value={owner ?? ""} onChange={(event) => void change(event.target.value)}>
         <option value="">Nobody</option>
         {[...new Set([...usernames, ...(owner ? [owner] : [])])].map((name) => <option key={name} value={name}>{name}</option>)}
       </select>
