@@ -2,7 +2,32 @@
 
 The app runs on your own computer. Your players reach it through [Tailscale](https://tailscale.com), a private network app, so it never has to be opened to the internet. Your computer has to be on, and awake, while someone uses it.
 
-## 1. Install the app
+There are two ways to install it. Choose one:
+
+- **With Docker** (step 1a). Docker also starts the app with the computer.
+- **With Node.js** (steps 1b and 2).
+
+## 1a. Install with Docker
+
+You need [Docker Desktop](https://www.docker.com/products/docker-desktop/) on Windows or macOS, or [Docker Engine](https://docs.docker.com/engine/install/) with Compose on Linux.
+
+1. Make a folder for the app. Save [compose.yaml](https://raw.githubusercontent.com/Rokurou-lmb/evenguard-web/main/compose.yaml) in it.
+2. Make two empty folders beside that file, named `data` and `accounts`. Do you already run the app with Node.js? Stop it and copy its two folders here instead.
+3. On Linux, run `id -u` and `id -g`. If either answer is not 1000, save a file named `.env` beside `compose.yaml` with both numbers, such as `EVENGUARD_USER=1001:1001`.
+4. In the folder, run:
+
+```sh
+docker compose up -d
+docker compose logs
+```
+
+The log shows a link for the first account. Open it on the same computer and choose a username and password. This account becomes the DM of the campaigns it creates, and of campaigns you made before there were accounts.
+
+The app starts again whenever Docker does. In Docker Desktop, turn on *Start Docker Desktop when you sign in to your computer*. Then go on with step 3.
+
+If port 3000 is taken, put another one in `.env`, such as `PORT=8080`, and use it in place of 3000 below.
+
+## 1b. Install with Node.js
 
 You need [Git](https://git-scm.com) and [Node.js](https://nodejs.org) 22.12 or later. The current long-term support version is best.
 
@@ -17,6 +42,8 @@ npm start
 The server prints a link for the first account. Open it on the same computer and choose a username and password. This account becomes the DM of the campaigns it creates, and of campaigns you made before there were accounts.
 
 ## 2. Start it with the computer
+
+With Docker, skip this step.
 
 First stop the server from step 1 with Ctrl+C. In the examples, replace the folder with your own.
 
@@ -99,11 +126,19 @@ For your own password, run this in the app's folder and open the link it prints:
 npm run reset-password -- your-username
 ```
 
+With Docker, run this instead:
+
+```sh
+docker compose exec evenguard node dist/server/main.js reset-password your-username
+```
+
 ## Back up and update
 
 Copy the `data` and `accounts` folders somewhere safe. They hold everything. `accounts` has the password hashes, so keep that copy private.
 
-To update, run these in the app's folder, then restart the app:
+To update with Docker, save the newer `compose.yaml` over yours and run `docker compose up -d --pull always`.
+
+To update with Node.js, run these in the app's folder, then restart the app:
 
 ```sh
 git pull
