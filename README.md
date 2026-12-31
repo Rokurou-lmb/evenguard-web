@@ -38,7 +38,9 @@ A new session gets a file name from its number and title, such as `003-the-drown
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22.12 or later.
+With Docker, follow [step 1a of the setup guide](docs/setup.md#1a-install-with-docker). The image is `ghcr.io/rokurou-lmb/evenguard-web`, for Intel, AMD and ARM computers.
+
+Without Docker, you need [Node.js](https://nodejs.org) 22.12 or later.
 
 ```sh
 npm install
@@ -54,6 +56,8 @@ The first time, the server prints a link for creating your account. After that, 
 | `ACCOUNTS_DIR` | `accounts` in this folder | Where the accounts are kept. It must be outside `DATA_DIR`. |
 | `PORT` | `3000` | The port of the server |
 | `HOST` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to your network, where passwords then travel without encryption. |
+
+In the Docker image the folders are `/data` and `/accounts`, and `HOST` is `0.0.0.0` so that Docker can reach the app. `compose.yaml` opens it only to your own computer.
 
 For example: `PORT=8080 DATA_DIR=/srv/evenguard npm start`
 
@@ -102,6 +106,8 @@ npm run typecheck
 - `src/server` is the Fastify server. `app.ts` has the routes and the access check, `storage.ts` keeps the campaigns, and `accounts.ts` keeps the accounts.
 - `src/web` is the React page.
 - `src/shared` has the types that both use.
+
+To release a version, set it in `package.json` and `compose.yaml`, then publish a GitHub release with a tag such as `v0.1.0`. That builds the Docker image and publishes it.
 
 While you develop, the page is on port 5173, so change the port in the link for the first account.
 
