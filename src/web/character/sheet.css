@@ -3,14 +3,14 @@ body:has(.sheet) {
 }
 
 .sheet {
-  --wine: light-dark(#7a1b2e, #e58c9c);
-  --banner: light-dark(#7a1b2e, #56101f);
-  --paper: light-dark(#fff, #1b1416);
-  --tint: light-dark(#f7f0f1, #271c1f);
-  --ink: light-dark(#231a1c, #f3eaec);
-  --muted: light-dark(#6b5a5e, #bba9ad);
-  --line: light-dark(#e2d6d8, #43353a);
-  --edge: light-dark(#8f7a7f, #8a757b);
+  --wine: var(--t-accent, light-dark(#7a1b2e, #e58c9c));
+  --banner: var(--t-banner, light-dark(#7a1b2e, #56101f));
+  --paper: var(--t-paper, light-dark(#fff, #1b1416));
+  --tint: var(--t-tint, light-dark(#f7f0f1, #271c1f));
+  --ink: var(--t-ink, light-dark(#231a1c, #f3eaec));
+  --muted: var(--t-muted, light-dark(#6b5a5e, #bba9ad));
+  --line: var(--t-line, light-dark(#e2d6d8, #43353a));
+  --edge: var(--t-edge, light-dark(#8f7a7f, #8a757b));
   min-height: 100vh;
   background: var(--paper);
   color: var(--ink);
@@ -87,14 +87,14 @@ body:has(.sheet) {
 }
 
 .sheet :focus-visible {
-  outline: 3px solid light-dark(#1f6feb, #79b0ff);
+  outline: 3px solid var(--t-focus, light-dark(#1f6feb, #79b0ff));
   outline-offset: 2px;
 }
 
 .sheet .strong {
   background: var(--banner);
   border-color: var(--banner);
-  color: #fff;
+  color: var(--t-on-banner, #fff);
 }
 
 .wide {
@@ -106,18 +106,18 @@ body:has(.sheet) {
 .banner {
   padding: 1rem 0 1.25rem;
   background: var(--banner);
-  color: #fff;
+  color: var(--t-on-banner, #fff);
 }
 
 .sheet .banner button {
-  border: 2px solid #fff;
+  border: 2px solid var(--t-on-banner, #fff);
   background: transparent;
-  color: #fff;
+  color: var(--t-on-banner, #fff);
 }
 
 .sheet .banner button[aria-pressed="true"] {
-  background: #fff;
-  color: #7a1b2e;
+  background: var(--t-on-banner, #fff);
+  color: var(--t-banner, #7a1b2e);
 }
 
 .topline,
@@ -166,7 +166,7 @@ body:has(.sheet) {
   top: 0;
   z-index: 1;
   padding: 0.75rem 0;
-  background: light-dark(#fff1c9, #4a3a0c);
+  background: var(--t-active, light-dark(#fff1c9, #4a3a0c));
 }
 
 .notice .wide {

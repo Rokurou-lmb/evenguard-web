@@ -1,0 +1,146 @@
+/*
+ * The colour themes. Without one, the page keeps its own colours and follows the device's light or dark setting.
+ * Every rule elsewhere names its default colour as the fallback, so a theme only has to set these.
+ */
+
+:root[data-theme="solarized-light"] {
+  --t-scheme: light;
+  --t-paper: #fdf6e3;
+  --t-tint: #eee8d5;
+  --t-ink: #073642;
+  --t-muted: #4f646b;
+  --t-line: #d9d2bd;
+  --t-edge: #657b83;
+  --t-accent: #1a6397;
+  --t-banner: #1a6397;
+  --t-on-banner: #fdf6e3;
+  --t-active: #e0dcc3;
+  --t-danger: #b02a27;
+  --t-focus: #1a6397;
+}
+
+:root[data-theme="catppuccin-latte"] {
+  --t-scheme: light;
+  --t-paper: #eff1f5;
+  --t-tint: #e6e9ef;
+  --t-ink: #4c4f69;
+  --t-muted: #54576e;
+  --t-line: #bcc0cc;
+  --t-edge: #7c7f93;
+  --t-accent: #7a2fe0;
+  --t-banner: #7a2fe0;
+  --t-on-banner: #ffffff;
+  --t-active: #dcd6f0;
+  --t-danger: #c00c35;
+  --t-focus: #1e66f5;
+}
+
+:root[data-theme="gruvbox-light"] {
+  --t-scheme: light;
+  --t-paper: #fbf1c7;
+  --t-tint: #f2e5bc;
+  --t-ink: #3c3836;
+  --t-muted: #665c54;
+  --t-line: #d5c4a1;
+  --t-edge: #7c6f64;
+  --t-accent: #a03503;
+  --t-banner: #a03503;
+  --t-on-banner: #fbf1c7;
+  --t-active: #ecdaae;
+  --t-danger: #9d0006;
+  --t-focus: #076678;
+}
+
+:root[data-theme="solarized-dark"] {
+  --t-scheme: dark;
+  --t-paper: #002b36;
+  --t-tint: #073642;
+  --t-ink: #eee8d5;
+  --t-muted: #a3b1b1;
+  --t-line: #1d4a56;
+  --t-edge: #70868e;
+  --t-accent: #2fb0a6;
+  --t-banner: #0f5563;
+  --t-on-banner: #fdf6e3;
+  --t-active: #0c4552;
+  --t-danger: #ff8078;
+  --t-focus: #e0b020;
+}
+
+:root[data-theme="nord"] {
+  --t-scheme: dark;
+  --t-paper: #2e3440;
+  --t-tint: #3b4252;
+  --t-ink: #eceff4;
+  --t-muted: #c3cbd9;
+  --t-line: #4c566a;
+  --t-edge: #8f9bb3;
+  --t-accent: #88c0d0;
+  --t-banner: #4c6a91;
+  --t-on-banner: #ffffff;
+  --t-active: #4c566a;
+  --t-danger: #f0a0a8;
+  --t-focus: #ebcb8b;
+}
+
+:root[data-theme="dracula"] {
+  --t-scheme: dark;
+  --t-paper: #282a36;
+  --t-tint: #343746;
+  --t-ink: #f8f8f2;
+  --t-muted: #bfc3dc;
+  --t-line: #44475a;
+  --t-edge: #7d88b5;
+  --t-accent: #ff79c6;
+  --t-banner: #5a4a8a;
+  --t-on-banner: #f8f8f2;
+  --t-active: #4d5069;
+  --t-danger: #ff8a8a;
+  --t-focus: #8be9fd;
+}
+
+:root[data-theme="gruvbox-dark"] {
+  --t-scheme: dark;
+  --t-paper: #282828;
+  --t-tint: #3c3836;
+  --t-ink: #ebdbb2;
+  --t-muted: #c5b69a;
+  --t-line: #504945;
+  --t-edge: #928374;
+  --t-accent: #fabd2f;
+  --t-banner: #9a3412;
+  --t-on-banner: #fbf1c7;
+  --t-active: #4d423a;
+  --t-danger: #ff8a78;
+  --t-focus: #83a598;
+}
+
+:root[data-theme="catppuccin-mocha"] {
+  --t-scheme: dark;
+  --t-paper: #1e1e2e;
+  --t-tint: #313244;
+  --t-ink: #cdd6f4;
+  --t-muted: #bac2de;
+  --t-line: #45475a;
+  --t-edge: #7f849c;
+  --t-accent: #cba6f7;
+  --t-banner: #5b4a86;
+  --t-on-banner: #ffffff;
+  --t-active: #4b4668;
+  --t-danger: #f38ba8;
+  --t-focus: #89dceb;
+}
+
+:root[data-theme] {
+  color-scheme: var(--t-scheme);
+  background: var(--t-paper);
+  color: var(--t-ink);
+}
+
+/* Kept weak, so that the sheet and the notes can still style their own controls. */
+:where(:root[data-theme]) :where(button, input, select, textarea) {
+  border: 1px solid var(--t-edge);
+  border-radius: 0.375rem;
+  background: var(--t-tint);
+  color: var(--t-ink);
+}
