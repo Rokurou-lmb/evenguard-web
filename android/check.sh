@@ -9,12 +9,13 @@ adb install "$apk"
 adb forward tcp:38217 tcp:38217
 
 answers() {
-  adb shell am start -W -n "$id/io.github.rokurou_lmb.evenguard.MainActivity"
   for _ in $(seq 60); do
+    # Does nothing while the app runs. Right after the install, the first start can fail.
+    adb shell am start -n "$id/io.github.rokurou_lmb.evenguard.MainActivity" >/dev/null
     if curl -sf http://127.0.0.1:38217/api/me && curl -sf http://127.0.0.1:38217/ | grep -q '<div id="root">'; then return; fi
-    sleep 1
+    sleep 2
   done
-  adb logcat -d | tail -n 200
+  adb logcat -d -s nodejs libc AndroidRuntime
   echo "The server in the app does not answer." >&2
   exit 1
 }
