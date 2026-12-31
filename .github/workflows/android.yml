@@ -32,7 +32,7 @@ jobs:
         with:
           api-level: 35
           arch: x86_64
-          script: android/check.sh evenguard-test-*.apk
+          script: node android/check.mjs evenguard-test-*.apk
       - uses: actions/upload-artifact@v7
         with:
           name: evenguard-test-apk
