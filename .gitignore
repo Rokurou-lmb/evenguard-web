@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.log
+.env
+
+# Campaign data stays on the server, never in this public repository.
+/data/
