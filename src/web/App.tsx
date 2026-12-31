@@ -1,11 +1,10 @@
 import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Campaign, Entry, Theme } from "../shared/types.js";
 import { api, messageOf, toId } from "./api.js";
-import { CharacterSheet } from "./character/CharacterSheet.js";
 import { Owner, Players } from "./Members.js";
-import { SessionNotes } from "./SessionNotes.js";
 import { LinkPage, SignInPage, useLinkToken } from "./SignIn.js";
 import { showTheme, ThemePicker } from "./theme.js";
+import { type Open, Workspace } from "./Workspace.js";
 
 export function App() {
   /** Undefined while loading, null when nobody is signed in. */
@@ -75,25 +74,10 @@ export function App() {
 
 function Campaigns({ username, account }: { username: string; account: ReactNode }) {
   const [campaign, setCampaign] = useState<Campaign | null>(null);
-  const [open, setOpen] = useState<{ character: string } | "sessions" | "dm-notes" | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
   const [members, setMembers] = useState<string[]>([]);
 
-  if (campaign !== null && open !== null && typeof open === "object") {
-    return <CharacterSheet key={open.character} campaign={campaign.id} id={open.character} onClose={() => setOpen(null)} />;
-  }
-  if (campaign !== null && (open === "sessions" || open === "dm-notes")) {
-    return (
-      <main>
-        <h1>Evenguard</h1>
-        <SessionNotes
-          kind={open}
-          campaign={campaign}
-          onClose={() => setOpen(null)}
-          onOpenCharacter={(id) => setOpen({ character: id })}
-        />
-      </main>
-    );
-  }
+  if (campaign !== null && open !== null) return <Workspace campaign={campaign} start={open} onClose={() => setOpen(null)} />;
 
   const isDm = campaign?.role === "dm";
   return (
@@ -120,16 +104,16 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
             add="New character"
             load={() => api.listFiles(campaign.id, "characters")}
             create={(id, name) => api.saveFile(campaign.id, "characters", id, { fields: { name }, body: "", version: null })}
-            onOpen={({ id }) => setOpen({ character: id })}
+            onOpen={({ id }) => setOpen({ character: id, notes: null })}
             extra={isDm ? (character) => <Owner campaign={campaign.id} character={character} usernames={[username, ...members]} /> : undefined}
           />
           <h3>Sessions</h3>
-          <button onClick={() => setOpen("sessions")}>Open session notes</button>
+          <button onClick={() => setOpen({ character: null, notes: "sessions" })}>Open session notes</button>
           {isDm && (
             <>
               <h3>DM notes</h3>
               <p className="quiet">Only you can see these.</p>
-              <button onClick={() => setOpen("dm-notes")}>Open DM notes</button>
+              <button onClick={() => setOpen({ character: null, notes: "dm-notes" })}>Open DM notes</button>
               <Players campaign={campaign.id} onChange={setMembers} />
             </>
           )}

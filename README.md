@@ -36,6 +36,10 @@ Open a campaign and choose **Open session notes**. The notes save in the backgro
 
 A new session gets a file name from its number and title, such as `003-the-drowned-lamp.md`. The name stays the same when you change the title. If someone else saves a session while you write in it, the app shows both versions and lets you choose.
 
+## Sheet and notes together
+
+**Show notes** on a sheet opens the newest session next to it, and the notes have a button or a list to show a character. A character link in the notes does the same. Drag the divider to change the widths, or double-click it for equal halves. On a small screen, swipe or tap the tabs to switch between the two.
+
 ## Themes
 
 Choose a colour theme at the top of the start page. It is saved with your login, so it is the same on all your devices. The default theme follows the light or dark setting of the device.

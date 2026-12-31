@@ -35,12 +35,16 @@ const WORDS = {
 interface Props {
   kind: NotesKind;
   campaign: Entry;
+  /** Starts with the newest session, for someone who opens the notes beside a sheet. */
+  openNewest: boolean;
+  /** The character whose sheet is open beside the notes. */
+  shownCharacter: string | null;
   onClose: () => void;
   onOpenCharacter: (id: string) => void;
 }
 
 /** The sessions or the DM notes of a campaign beside an editor that saves in the background. */
-export function SessionNotes({ kind, campaign, onClose, onOpenCharacter }: Props) {
+export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClose, onOpenCharacter }: Props) {
   const words = WORDS[kind];
   /** The files in the list: sessions or DM notes. */
   const [files, setFiles] = useState<Entry[] | null>(null);
@@ -54,6 +58,7 @@ export function SessionNotes({ kind, campaign, onClose, onOpenCharacter }: Props
   const [changes, setChanges] = useState(0);
   const [error, setError] = useState("");
   const current = useRef<Autosave | null>(null);
+  const startNewest = useRef(openNewest);
 
   useEffect(() => {
     api.listFiles(campaign.id, "characters").then(setCharacters, (problem) => setError(messageOf(problem)));
@@ -67,7 +72,13 @@ export function SessionNotes({ kind, campaign, onClose, onOpenCharacter }: Props
     const timer = setTimeout(
       () =>
         api.listFiles(campaign.id, kind, search.trim()).then(
-          (found) => active && setFiles(kind === "sessions" ? newestFirst(found) : byName(found)),
+          (found) => {
+            if (!active) return;
+            const sorted = kind === "sessions" ? newestFirst(found) : byName(found);
+            setFiles(sorted);
+            if (startNewest.current) setOpenId((id) => id ?? sorted[0]?.id ?? null);
+            startNewest.current = false;
+          },
           (problem) => active && setError(messageOf(problem)),
         ),
       search ? 200 : 0,
@@ -107,7 +118,8 @@ export function SessionNotes({ kind, campaign, onClose, onOpenCharacter }: Props
   return (
     <div className="notes">
       <nav aria-label={words.many}>
-        <button type="button" onClick={() => leave(onClose)}>Back to {campaign.name}</button>
+        <button type="button" onClick={() => leave(onClose)}>{shownCharacter === null ? `Back to ${campaign.name}` : "Close notes"}</button>
+        <CharacterChoice characters={characters} shown={shownCharacter} onOpen={onOpenCharacter} />
         <form onSubmit={create}>
           <input aria-label={words.create} placeholder={words.create} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
           <button className="primary">Create</button>
@@ -148,10 +160,25 @@ export function SessionNotes({ kind, campaign, onClose, onOpenCharacter }: Props
             setChanges((count) => count + 1);
             setOpenId(null);
           }}
-          onOpenCharacter={(character) => leave(() => onOpenCharacter(character))}
+          onOpenCharacter={onOpenCharacter}
         />
       )}
     </div>
+  );
+}
+
+/** Opens a sheet beside the notes: a button for a single character, or a list of them. */
+function CharacterChoice({ characters, shown, onOpen }: { characters: Entry[]; shown: string | null; onOpen: (id: string) => void }) {
+  const [only] = characters;
+  if (!only) return null;
+  if (characters.length === 1) {
+    return shown === only.id ? null : <button type="button" onClick={() => onOpen(only.id)}>Show {only.name}</button>;
+  }
+  return (
+    <select aria-label="Show a character" value={shown ?? ""} onChange={(event) => onOpen(event.target.value)}>
+      <option value="" disabled>Show a character…</option>
+      {characters.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+    </select>
   );
 }
 

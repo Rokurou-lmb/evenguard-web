@@ -361,3 +361,117 @@ main:has(.notes) {
   white-space: pre-wrap;
   background: var(--t-tint, light-dark(#f5f0f6, #35203b));
 }
+
+/* A character sheet and the notes next to each other */
+body:has(.split) {
+  margin: 0;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, var(--share)) 0.75rem minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+}
+
+.split .pane {
+  container-type: inline-size;
+  overflow: auto;
+}
+
+.split .sheet {
+  min-height: 100%;
+}
+
+.split main > h1,
+.split .tabs {
+  display: none;
+}
+
+.divider {
+  position: relative;
+  background: var(--t-line, light-dark(#d0c2d4, #5b4562));
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.divider::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1.5rem) 0.25rem;
+  border-radius: 1rem;
+  background: var(--t-edge, light-dark(#7d6783, #a78bae));
+}
+
+.divider:focus-visible {
+  outline: 3px solid var(--t-focus, #e8644c);
+  outline-offset: -1px;
+}
+
+/* The list of sessions is above the text here, so it must not push the text off the screen. */
+@container (max-width: 45rem) {
+  .notes nav {
+    flex-flow: row wrap;
+  }
+
+  .notes nav > * {
+    flex: 1 1 14rem;
+  }
+
+  .notes nav > p,
+  .notes nav > ul {
+    flex-basis: 100%;
+  }
+
+  .notes nav ul {
+    max-height: 9.5rem;
+    overflow: auto;
+  }
+
+  .notes .editor textarea {
+    min-height: 20rem;
+  }
+}
+
+/* Too narrow for both, so they are one swipe or a tap on a tab apart. */
+@media (max-width: 56rem) {
+  .split {
+    grid-template: auto minmax(0, 1fr) / 100% 100%;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .split .pane {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .split .tabs {
+    position: sticky;
+    left: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-column: 1 / -1;
+    width: 50%; /* Of both pages together, so of one screen. */
+    border-bottom: 1px solid var(--t-line, light-dark(#d0c2d4, #5b4562));
+  }
+
+  .tabs button {
+    min-height: 2.75rem;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+  }
+
+  .tabs button[aria-pressed="true"] {
+    background: var(--t-banner, #35203b);
+    color: var(--t-on-banner, #fff);
+    font-weight: 700;
+  }
+
+  .divider {
+    display: none;
+  }
+}

@@ -131,8 +131,12 @@ body:has(.sheet) {
 }
 
 .topline {
-  justify-content: space-between;
+  gap: 0.75rem;
   margin-bottom: 1rem;
+}
+
+.topline [role="status"] {
+  margin-left: auto;
 }
 
 .title {
