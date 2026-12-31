@@ -1,0 +1,22 @@
+# Runs Evenguard with Docker. See docs/setup.md.
+services:
+  evenguard:
+    image: ghcr.io/rokurou-lmb/evenguard-web:${EVENGUARD_VERSION:-0.1}
+    restart: unless-stopped
+    init: true
+    # On Linux, the user who owns the two folders below.
+    user: "${EVENGUARD_USER:-1000:1000}"
+    environment:
+      PORT: ${PORT:-3000}
+    ports:
+      # Only this computer can reach the app. Tailscale shares it from here.
+      - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"
+    volumes:
+      - type: bind
+        source: ./data
+        target: /data
+        bind: { create_host_path: false }
+      - type: bind
+        source: ./accounts
+        target: /accounts
+        bind: { create_host_path: false }
