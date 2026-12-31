@@ -2,7 +2,7 @@ import "@fontsource/alegreya-sans/400.css";
 import "@fontsource/alegreya-sans/700.css";
 import "@fontsource/grenze/600.css";
 import "./sheet.css";
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   ABILITIES,
   type Ability,
@@ -38,13 +38,19 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 interface SheetProps {
   campaign: string;
   id: string;
+  /** Gets what keeps the sheet saved, or null when the sheet closes. */
+  onReady: (autosave: Autosave | null) => void;
+  /** Opens the notes next to the sheet. Left out when they are already there. */
+  onShowNotes?: () => void;
   onClose: () => void;
 }
 
 /** Loads a character and keeps it saved while it is open. */
-export function CharacterSheet({ campaign, id, onClose }: SheetProps) {
+export function CharacterSheet({ campaign, id, onReady, onShowNotes, onClose }: SheetProps) {
   const [autosave, setAutosave] = useState<Autosave | null>(null);
   const [error, setError] = useState("");
+  const ready = useRef(onReady);
+  ready.current = onReady;
 
   useEffect(() => {
     let active = true;
@@ -72,8 +78,10 @@ export function CharacterSheet({ campaign, id, onClose }: SheetProps) {
         stop = () => {
           window.removeEventListener("beforeunload", warn);
           document.removeEventListener("visibilitychange", hide);
+          ready.current(null);
         };
         setAutosave(created);
+        ready.current(created);
       },
       (problem) => active && setError(messageOf(problem)),
     );
@@ -83,7 +91,7 @@ export function CharacterSheet({ campaign, id, onClose }: SheetProps) {
     };
   }, [campaign, id]);
 
-  if (autosave) return <LoadedSheet autosave={autosave} onClose={onClose} />;
+  if (autosave) return <LoadedSheet autosave={autosave} onShowNotes={onShowNotes} onClose={onClose} />;
   return (
     <main>
       <button onClick={onClose}>Back</button>
@@ -92,7 +100,7 @@ export function CharacterSheet({ campaign, id, onClose }: SheetProps) {
   );
 }
 
-function LoadedSheet({ autosave, onClose }: { autosave: Autosave; onClose: () => void }) {
+function LoadedSheet({ autosave, onShowNotes, onClose }: Pick<SheetProps, "onShowNotes" | "onClose"> & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const set: SetField = (path, value) => autosave.edit({ fields: setIn(autosave.getState().draft.fields, path, value) });
 
@@ -110,7 +118,8 @@ function LoadedSheet({ autosave, onClose }: { autosave: Autosave; onClose: () =>
       <header className="banner">
         <div className="wide">
           <div className="topline">
-            <button type="button" onClick={close}>Back</button>
+            <button type="button" onClick={close}>{onShowNotes ? "Back" : "Close sheet"}</button>
+            {onShowNotes && <button type="button" onClick={onShowNotes}>Show notes</button>}
             <span role="status">{STATUS[state.status]}</span>
           </div>
           <div className="title">
