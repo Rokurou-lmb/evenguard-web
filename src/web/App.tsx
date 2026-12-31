@@ -1,8 +1,8 @@
-import { type FormEvent, type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import type { Campaign, Entry, Theme } from "../shared/types.js";
-import { api, messageOf, toId } from "./api.js";
-import { Owner, Players } from "./Members.js";
-import { Party } from "./Pictures.js";
+import { api, messageOf } from "./api.js";
+import { Players } from "./Members.js";
+import { AddForm, Register } from "./Register.js";
 import { LinkPage, SignInPage, useLinkToken } from "./SignIn.js";
 import { showTheme, ThemePicker } from "./theme.js";
 import { type Open, Workspace } from "./Workspace.js";
@@ -99,16 +99,12 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
         <>
           <button onClick={() => setCampaign(null)}>Back to campaigns</button>
           <h2>{campaign.name}</h2>
-          <EntryList
-            key="characters"
-            title={isDm ? "Characters" : "Your characters"}
-            add="New character"
-            load={() => api.listFiles(campaign.id, "characters")}
-            create={(id, name) => api.saveFile(campaign.id, "characters", id, { fields: { name }, body: "", version: null })}
-            onOpen={({ id }) => setOpen({ character: id, notes: null })}
-            extra={isDm ? (character) => <Owner campaign={campaign.id} character={character} usernames={[username, ...members]} /> : undefined}
+          <Register
+            campaign={campaign.id}
+            isDm={isDm}
+            usernames={[username, ...members]}
+            onOpen={(id) => setOpen({ character: id, notes: null })}
           />
-          <Party campaign={campaign.id} />
           <h3>Sessions</h3>
           <button onClick={() => setOpen({ character: null, notes: "sessions" })}>Open session notes</button>
           {isDm && (
@@ -136,25 +132,10 @@ interface EntryListProps<T extends Entry> {
 
 function EntryList<T extends Entry>({ title, add, load, create, onOpen, extra }: EntryListProps<T>) {
   const [entries, setEntries] = useState<T[] | null>(null);
-  const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   const refresh = () => load().then(setEntries, (problem) => setError(messageOf(problem)));
   useEffect(() => void refresh(), []);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    const id = toId(name);
-    if (!id) return setError("Use at least one letter from a to z or a number in the name.");
-    try {
-      await create(id, name.trim());
-      setName("");
-      setError("");
-      await refresh();
-    } catch (problem) {
-      setError(messageOf(problem));
-    }
-  }
 
   return (
     <section>
@@ -169,10 +150,7 @@ function EntryList<T extends Entry>({ title, add, load, create, onOpen, extra }:
           </li>
         ))}
       </ul>
-      <form onSubmit={submit}>
-        <input aria-label={add} placeholder={add} value={name} onChange={(event) => setName(event.target.value)} />
-        <button>Add</button>
-      </form>
+      <AddForm label={add} create={create} onAdded={refresh} />
       {error && <p role="alert" className="error">{error}</p>}
     </section>
   );
