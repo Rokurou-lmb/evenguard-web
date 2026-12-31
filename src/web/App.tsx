@@ -2,6 +2,7 @@ import { type FormEvent, type ReactNode, useEffect, useState } from "react";
 import type { Campaign, Entry, Theme } from "../shared/types.js";
 import { api, messageOf, toId } from "./api.js";
 import { Owner, Players } from "./Members.js";
+import { Party } from "./Pictures.js";
 import { LinkPage, SignInPage, useLinkToken } from "./SignIn.js";
 import { showTheme, ThemePicker } from "./theme.js";
 import { type Open, Workspace } from "./Workspace.js";
@@ -107,6 +108,7 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
             onOpen={({ id }) => setOpen({ character: id, notes: null })}
             extra={isDm ? (character) => <Owner campaign={campaign.id} character={character} usernames={[username, ...members]} /> : undefined}
           />
+          <Party campaign={campaign.id} />
           <h3>Sessions</h3>
           <button onClick={() => setOpen({ character: null, notes: "sessions" })}>Open session notes</button>
           {isDm && (

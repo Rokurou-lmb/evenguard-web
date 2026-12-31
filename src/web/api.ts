@@ -1,4 +1,4 @@
-import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, SaveRequest, StoredFile, Theme } from "../shared/types.js";
+import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, PartyMember, SaveRequest, StoredFile, Theme } from "../shared/types.js";
 
 /** An answer from the server that is not a success. */
 export class ApiError extends Error {
@@ -13,9 +13,11 @@ export class ApiError extends Error {
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`/api${path}`, {
     method,
-    ...(body === undefined
-      ? {}
-      : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+    ...(body instanceof Blob
+      ? { headers: { "Content-Type": body.type }, body }
+      : body === undefined
+        ? {}
+        : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -29,6 +31,8 @@ const filePath = (campaign: string, kind: Kind, id: string) =>
   `${campaignPath(campaign)}/${kind}/${encodeURIComponent(id)}`;
 const memberPath = (campaign: string, username: string) =>
   `${campaignPath(campaign)}/members/${encodeURIComponent(username)}`;
+
+export const pictureUrl = (campaign: string, kind: Kind, id: string, file: string) => `/api${filePath(campaign, kind, id)}/pictures/${file}`;
 
 export const api = {
   me: () => call<Me>("/me"),
@@ -51,6 +55,11 @@ export const api = {
   readFile: (campaign: string, kind: Kind, id: string) => call<StoredFile>(filePath(campaign, kind, id)),
   saveFile: (campaign: string, kind: Kind, id: string, request: SaveRequest) =>
     call<StoredFile>(filePath(campaign, kind, id), "PUT", request),
+  listParty: (campaign: string) => call<PartyMember[]>(`${campaignPath(campaign)}/party`),
+  addPicture: (campaign: string, kind: Kind, id: string, picture: Blob) =>
+    call<{ file: string }>(`${filePath(campaign, kind, id)}/pictures`, "POST", picture),
+  removePicture: (campaign: string, kind: Kind, id: string, file: string) =>
+    call(`${filePath(campaign, kind, id)}/pictures/${file}`, "DELETE"),
 };
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));

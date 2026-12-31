@@ -1,8 +1,9 @@
-import { mkdir, readdir, realpath } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { lstat, mkdir, readdir, readFile, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import type { Entry, Fields, Kind, Role, SaveRequest, StoredFile } from "../shared/types.js";
-import { KINDS } from "../shared/types.js";
-import { checkId, hasCode, isId, MarkdownFiles, StorageError } from "./files.js";
+import { isPicture, KINDS } from "../shared/types.js";
+import { checkId, hasCode, isId, MarkdownFiles, replaceFile, StorageError } from "./files.js";
 
 /**
  * Reads and writes the Markdown files:
@@ -11,6 +12,7 @@ import { checkId, hasCode, isId, MarkdownFiles, StorageError } from "./files.js"
  *   <root>/<campaign>/characters/<id>.md
  *   <root>/<campaign>/sessions/<id>.md
  *   <root>/<campaign>/dm-notes/<id>.md
+ *   <root>/<campaign>/pictures/<kind>/<id>/<hash of the content>.<jpg, png, webp or gif>
  */
 export class Storage extends MarkdownFiles {
   private readonly root: string;
@@ -101,6 +103,48 @@ export class Storage extends MarkdownFiles {
     return this.write(id, path.join(folder, `${id}.md`), request);
   }
 
+  /** Saves a picture that belongs to a file and answers with its name. The same picture is kept only once. */
+  async savePicture(campaign: string, kind: Kind, id: string, content: Buffer): Promise<string> {
+    const extension = pictureType(content);
+    if (!extension) throw new StorageError(415, "Use a JPEG, PNG, WebP or GIF picture.");
+    await this.readFile(campaign, kind, id);
+    const folder = await this.pictureFolder(campaign, kind, id);
+    await mkdir(folder, { recursive: true });
+    const name = `${createHash("sha256").update(content).digest("hex").slice(0, 32)}.${extension}`;
+    await replaceFile(path.join(folder, name), content, 0o666);
+    return name;
+  }
+
+  async readPicture(campaign: string, kind: Kind, id: string, name: string): Promise<Buffer> {
+    const missing = new StorageError(404, "There is no such picture.");
+    if (!isPicture(name)) throw missing;
+    const file = path.join(await this.pictureFolder(campaign, kind, id), name);
+    try {
+      if (!(await lstat(file)).isFile()) throw missing;
+      return await readFile(file);
+    } catch (error) {
+      throw hasCode(error, "ENOENT") ? missing : error;
+    }
+  }
+
+  async removePicture(campaign: string, kind: Kind, id: string, name: string): Promise<void> {
+    if (isPicture(name)) await rm(path.join(await this.pictureFolder(campaign, kind, id), name), { force: true });
+  }
+
+  private async pictureFolder(campaign: string, kind: Kind, id: string): Promise<string> {
+    checkId(id);
+    let folder = path.dirname(await this.kindFolder(campaign, kind));
+    for (const part of ["pictures", kind, id]) {
+      folder = path.join(folder, part);
+      try {
+        await this.checkInside(folder);
+      } catch (error) {
+        if (!hasCode(error, "ENOENT")) throw error; // Created with the first picture.
+      }
+    }
+    return folder;
+  }
+
   /** Checks every part of the path, so a request can never leave the data folder. */
   private async kindFolder(campaign: string, kind: Kind): Promise<string> {
     checkId(campaign);
@@ -156,6 +200,15 @@ export class Storage extends MarkdownFiles {
       throw error;
     }
   }
+}
+
+/** Goes by the content, because a browser only guesses the type from the file name. */
+function pictureType(content: Buffer): string | null {
+  const starts = (text: string, at = 0) => content.toString("latin1", at, at + text.length) === text;
+  if (starts("\xff\xd8\xff")) return "jpg";
+  if (starts("\x89PNG\r\n\x1a\n")) return "png";
+  if (starts("GIF87a") || starts("GIF89a")) return "gif";
+  return starts("RIFF") && starts("WEBP", 8) ? "webp" : null;
 }
 
 /** What someone is in a campaign, going by its campaign.md, or null for someone who is not in it. */

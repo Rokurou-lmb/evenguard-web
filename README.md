@@ -15,6 +15,8 @@ Whoever creates a campaign is its DM, and invites players with one-time links.
 | Own characters | Edit | Edit |
 | Other characters | Edit | No access |
 | Session notes | Edit | Edit |
+| Main picture of a player's character | See | See |
+| Gallery of other characters | Edit | No access |
 | DM notes | Edit | No access |
 | Invites and new passwords | Yes | No |
 
@@ -29,6 +31,10 @@ Each character uses the 2014 or the 2024 rules. In the calculations only exhaust
 A long rest and a short rest follow the rules of the character's edition. The app rolls no dice: on a short rest you enter how many hit dice you spend and the hit points they restore.
 
 Features, Spells, Backstory and Notes are `##` headings in the text of the file. Other `##` headings get their own box on the sheet.
+
+**Add picture** at the top of the sheet sets the main picture. Everyone in the campaign sees it on the campaign page. The **Pictures** box is a gallery for the character's player and the DM, and any picture in it can become the main one. The main pictures of the DM's own characters stay hidden from the players.
+
+Pictures can be JPEG, PNG, WebP or GIF. The page makes large ones smaller before it sends them, and removes the location that a phone stores in a photo.
 
 ## Session notes
 
@@ -78,6 +84,7 @@ data/
     characters/maelis-thornwick.md
     sessions/003-the-drowned-lamp.md
     dm-notes/what-the-keeper-left-behind.md
+    pictures/characters/maelis-thornwick/
 accounts/
   dana.md
 ```
@@ -138,5 +145,8 @@ All requests except `GET /api/me`, signing in or out, and the two for links need
 | `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |
 | `GET /api/campaigns/:campaign/:kind/:id` | Returns `{ id, fields, body, version }` |
 | `PUT /api/campaigns/:campaign/:kind/:id` | Saves `{ fields, body, version }` |
+| `GET /api/campaigns/:campaign/party` | Lists the players' characters that have a main picture, as `{ id, name, portrait }` |
+| `POST /api/campaigns/:campaign/:kind/:id/pictures` | Saves the picture in the body, up to 10 MB, and returns `{ file }` |
+| `GET`, `DELETE /api/campaigns/:campaign/:kind/:id/pictures/:file` | Returns or removes a picture |
 
 Send all fields when saving, because a field you leave out is removed. Send back the `version` you last received, or `null` to create a new file. The answer is `409` if the file changed since, or if a new file's name is taken.

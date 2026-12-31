@@ -24,6 +24,7 @@ import { Autosave } from "../autosave.js";
 import { type Path, setIn } from "./edit.js";
 import { ListInput, NumberInput, Pips, TextInput } from "./inputs.js";
 import { Rests } from "./Rests.js";
+import { Gallery, Portrait } from "./Portrait.js";
 import { joinSections, splitSections } from "./sections.js";
 
 export type Numbers = ReturnType<typeof calculate>;
@@ -91,7 +92,7 @@ export function CharacterSheet({ campaign, id, onReady, onShowNotes, onClose }: 
     };
   }, [campaign, id]);
 
-  if (autosave) return <LoadedSheet autosave={autosave} onShowNotes={onShowNotes} onClose={onClose} />;
+  if (autosave) return <LoadedSheet campaign={campaign} id={id} autosave={autosave} onShowNotes={onShowNotes} onClose={onClose} />;
   return (
     <main>
       <button onClick={onClose}>Back</button>
@@ -100,7 +101,7 @@ export function CharacterSheet({ campaign, id, onReady, onShowNotes, onClose }: 
   );
 }
 
-function LoadedSheet({ autosave, onShowNotes, onClose }: Pick<SheetProps, "onShowNotes" | "onClose"> & { autosave: Autosave }) {
+function LoadedSheet({ campaign, id, autosave, onShowNotes, onClose }: Omit<SheetProps, "onReady"> & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const set: SetField = (path, value) => autosave.edit({ fields: setIn(autosave.getState().draft.fields, path, value) });
 
@@ -111,6 +112,7 @@ function LoadedSheet({ autosave, onShowNotes, onClose }: Pick<SheetProps, "onSho
   const c = normalize(state.draft.fields);
   const n = calculate(c);
   const part = { c, n, set };
+  const pictures = { campaign, id, c, autosave };
   const who = [`Level ${n.level}`, c.species, c.classes.map((k) => k.name).filter(Boolean).join(" / ")];
 
   return (
@@ -123,6 +125,7 @@ function LoadedSheet({ autosave, onShowNotes, onClose }: Pick<SheetProps, "onSho
             <span role="status">{STATUS[state.status]}</span>
           </div>
           <div className="title">
+            <Portrait {...pictures} />
             <div className="who">
               <h1>{c.name || "Unnamed character"}</h1>
               <p>{who.filter(Boolean).join(" ")}</p>
@@ -181,6 +184,9 @@ function LoadedSheet({ autosave, onShowNotes, onClose }: Pick<SheetProps, "onSho
           <div className="main">
             <Abilities {...part} />
             <Details {...part} />
+            <Panel title="Pictures">
+              <Gallery {...pictures} />
+            </Panel>
             <Texts key={state.revision} body={state.draft.body} onChange={(body) => autosave.edit({ body })} />
           </div>
           <div className="side">

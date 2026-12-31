@@ -1,3 +1,5 @@
+import { isPicture } from "./types.js";
+
 // D&D 5e sheet maths. No dependencies and no I/O: a character goes in, calculated numbers come out.
 // Calculated numbers are never written to the character's file.
 
@@ -43,9 +45,17 @@ export interface Item { name: string; qty: number; note: string }
 export type Coin = "pp" | "gp" | "ep" | "sp" | "cp";
 export const COINS: Coin[] = ["pp", "gp", "ep", "sp", "cp"];
 export interface HitPoints { max: number; current: number; temp: number }
+export interface Picture {
+  file: string;
+  caption: string;
+}
+
 export interface Character {
   rules: Rules;
   name: string;
+  /** The file of the main picture, which the whole campaign sees, or "". */
+  portrait: string;
+  pictures: Picture[];
   species: string;
   background: string;
   alignment: string;
@@ -131,6 +141,8 @@ export function normalize(input: unknown): Character {
   return {
     rules: String(c.rules) === "2014" ? "2014" : "2024",
     name: text(c.name),
+    portrait: isPicture(c.portrait) ? c.portrait : "",
+    pictures: list(c.pictures).map(record).filter((p) => isPicture(p.file)).map((p) => ({ file: p.file, caption: text(p.caption) })),
     species: text(c.species),
     background: text(c.background),
     alignment: text(c.alignment),
