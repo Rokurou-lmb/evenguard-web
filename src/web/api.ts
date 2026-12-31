@@ -1,5 +1,15 @@
 import type { Entry, Kind, SaveRequest, StoredFile } from "../shared/types.js";
 
+/** An answer from the server that is not a success. */
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
   const response = await fetch(`/api/campaigns${path}`, {
     method,
@@ -9,7 +19,7 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   });
   if (!response.ok) {
     const problem = (await response.json().catch(() => null)) as { message?: string } | null;
-    throw new Error(problem?.message ?? `The server answered with ${response.status}.`);
+    throw new ApiError(response.status, problem?.message ?? `The server answered with ${response.status}.`);
   }
   return (await response.json()) as T;
 }
@@ -20,7 +30,9 @@ const filePath = (campaign: string, kind: Kind, id: string) =>
 export const api = {
   listCampaigns: () => call<Entry[]>(""),
   createCampaign: (id: string, name: string) => call<StoredFile>("", "POST", { id, name }),
-  listFiles: (campaign: string, kind: Kind) => call<Entry[]>(`/${encodeURIComponent(campaign)}/${kind}`),
+  /** With a search, lists only the files whose fields or text contain it. */
+  listFiles: (campaign: string, kind: Kind, search = "") =>
+    call<Entry[]>(`/${encodeURIComponent(campaign)}/${kind}${search && `?q=${encodeURIComponent(search)}`}`),
   readFile: (campaign: string, kind: Kind, id: string) => call<StoredFile>(filePath(campaign, kind, id)),
   saveFile: (campaign: string, kind: Kind, id: string, request: SaveRequest) =>
     call<StoredFile>(filePath(campaign, kind, id), "PUT", request),

@@ -50,12 +50,25 @@ export class Storage {
     return this.write(id, path.join(folder, "campaign.md"), { fields: { name }, body: "", version: null });
   }
 
-  async listFiles(campaign: string, kind: Kind): Promise<Entry[]> {
+  /** With a search, lists only the files whose text or fields contain it, in upper or lower case. */
+  async listFiles(campaign: string, kind: Kind, search = ""): Promise<Entry[]> {
     const folder = await this.kindFolder(campaign, kind);
     const ids = await this.list(folder, (entry) =>
       entry.isFile() && entry.name.endsWith(".md") ? entry.name.slice(0, -3) : null,
     );
-    return Promise.all(ids.map((id) => this.entry(id, path.join(folder, `${id}.md`))));
+    const fileOf = (id: string) => path.join(folder, `${id}.md`);
+    const wanted = search.toLowerCase();
+    const matches = await Promise.all(ids.map(async (id) => !wanted || (await this.contains(fileOf(id), wanted))));
+    return Promise.all(ids.filter((_, index) => matches[index]).map((id) => this.entry(id, fileOf(id))));
+  }
+
+  private async contains(file: string, wanted: string): Promise<boolean> {
+    try {
+      return ((await this.readText(file)) ?? "").toLowerCase().includes(wanted);
+    } catch (error) {
+      if (error instanceof StorageError) return false;
+      throw error;
+    }
   }
 
   async readFile(campaign: string, kind: Kind, id: string): Promise<StoredFile> {

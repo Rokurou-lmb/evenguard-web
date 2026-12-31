@@ -41,10 +41,10 @@ export async function buildApp({ dataDir, webDir, logger = false }: Options): Pr
     },
   );
 
-  app.get<{ Params: { campaign: string; kind: Kind } }>(
+  app.get<{ Params: { campaign: string; kind: Kind }; Querystring: { q?: string } }>(
     "/api/campaigns/:campaign/:kind",
-    { schema: { params: fileParams } },
-    ({ params }) => storage.listFiles(params.campaign, params.kind),
+    { schema: { params: fileParams, querystring: { type: "object", properties: { q: { type: "string", maxLength: 200 } } } } },
+    ({ params, query }) => storage.listFiles(params.campaign, params.kind, query.q),
   );
 
   app.get<{ Params: { campaign: string; kind: Kind; id: string } }>(
