@@ -3,12 +3,15 @@ package io.github.rokurou_lmb.evenguard;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -43,6 +46,11 @@ public final class MainActivity extends Activity {
         message.setTextIsSelectable(true);
         frame.addView(message);
         setContentView(frame);
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        int darkIcons = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        getWindow().getInsetsController().setSystemBarsAppearance(isNight ? 0 : darkIcons, darkIcons);
 
         Server.start(this).whenComplete((address, error) -> runOnUiThread(() -> {
             if (isDestroyed()) return;
@@ -75,6 +83,13 @@ public final class MainActivity extends Activity {
                 } catch (ActivityNotFoundException ignored) {
                     // No app on this phone opens such a link.
                 }
+                return true;
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView view, RenderProcessGoneDetail detail) {
+                // Android can end the page alone to free memory. Opens it again instead of closing the app.
+                recreate();
                 return true;
             }
         });

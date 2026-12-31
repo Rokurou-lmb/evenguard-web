@@ -32,4 +32,4 @@ cd android
 ./gradlew :app:assembleRelease
 ```
 
-The APK is in `android/app/build/outputs/apk/release`. `node android/check.mjs <apk>` installs it on an emulator, creates a character and checks that it is still there after a restart. It deletes the test app's data first.
+The APK is in `android/app/build/outputs/apk/release`. `node android/check.mjs <apk>` installs it on a connected phone or emulator, creates a character and checks that it is still there after a restart. It deletes the test app's data first.

@@ -18,14 +18,15 @@ const PORT = 38217;
 
 try {
   const accounts = new Accounts(path.join(saveDir, "accounts"));
-  const page = (await accounts.isEmpty()) ? `/#link=${accounts.createSetupToken()}` : "/";
   const app = await buildApp({ dataDir: path.join(saveDir, "data"), accounts, webDir });
+  // The first visit creates the account, because nobody sees what the server prints.
+  app.get("/start", async (_, reply) => reply.redirect((await accounts.isEmpty()) ? `/#link=${accounts.createSetupToken()}` : "/"));
   const host = "127.0.0.1";
   const address = await app.listen({ host, port: PORT }).catch((error: NodeJS.ErrnoException) => {
     if (error.code !== "EADDRINUSE") throw error;
     return app.listen({ host, port: 0 });
   });
-  answer({ address: address + page });
+  answer({ address: `${address}/start` });
 } catch (error) {
   console.error(error);
   answer({ error: String(error) });
