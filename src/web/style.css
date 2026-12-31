@@ -47,7 +47,7 @@ input {
 }
 
 .error {
-  color: light-dark(#a11, #f99);
+  color: var(--t-danger, light-dark(#a11, #f99));
 }
 
 select {
@@ -56,7 +56,15 @@ select {
 }
 
 .account {
-  text-align: right;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.account label {
+  margin-right: auto;
 }
 
 .account-form {
@@ -97,7 +105,7 @@ main:has(.notes) {
 .notes {
   display: flex;
   flex-wrap: wrap;
-  border: 1px solid light-dark(#d0c2d4, #5b4562);
+  border: 1px solid var(--t-line, light-dark(#d0c2d4, #5b4562));
   border-radius: 0.5rem;
   overflow: hidden;
 }
@@ -110,7 +118,7 @@ main:has(.notes) {
 .notes select,
 .notes input:not([type="checkbox"]) {
   min-height: 2.75rem;
-  border: 1px solid light-dark(#a893ad, #8b6d93);
+  border: 1px solid var(--t-edge, light-dark(#a893ad, #8b6d93));
   border-radius: 0.375rem;
   background: transparent;
   color: inherit;
@@ -121,7 +129,7 @@ main:has(.notes) {
 }
 
 .notes :focus-visible {
-  outline: 3px solid #e8644c;
+  outline: 3px solid var(--t-focus, #e8644c);
   outline-offset: 1px;
 }
 
@@ -131,9 +139,9 @@ main:has(.notes) {
   flex-direction: column;
   gap: 0.75rem;
   padding: 1rem;
-  background: #35203b;
-  color: #fff;
-  color-scheme: dark;
+  background: var(--t-tint, #35203b);
+  color: var(--t-ink, #fff);
+  color-scheme: var(--t-scheme, dark);
 }
 
 .notes nav p,
@@ -151,7 +159,7 @@ main:has(.notes) {
 }
 
 .notes nav input::placeholder {
-  color: #dccbe0;
+  color: var(--t-muted, #dccbe0);
 }
 
 .notes nav input[type="search"] {
@@ -159,13 +167,13 @@ main:has(.notes) {
 }
 
 .notes nav .error {
-  color: #ffb3a3;
+  color: var(--t-danger, #ffb3a3);
 }
 
 .notes nav .primary {
   border: 0;
-  background: #f0654b;
-  color: #241018;
+  background: var(--t-accent, #f0654b);
+  color: var(--t-paper, #241018);
   font-weight: 700;
 }
 
@@ -178,7 +186,7 @@ main:has(.notes) {
 }
 
 .notes nav li button[aria-current="true"] {
-  background: #63406d;
+  background: var(--t-active, #63406d);
 }
 
 .notes nav li b {
@@ -192,7 +200,7 @@ main:has(.notes) {
 
 .notes nav small {
   display: block;
-  color: #dccbe0;
+  color: var(--t-muted, #dccbe0);
 }
 
 .empty {
@@ -270,8 +278,8 @@ main:has(.notes) {
 }
 
 .editor button[aria-pressed="true"] {
-  background: #35203b;
-  color: #fff;
+  background: var(--t-banner, #35203b);
+  color: var(--t-on-banner, #fff);
 }
 
 .editor .panes {
@@ -287,7 +295,7 @@ main:has(.notes) {
   min-height: 32rem;
   margin: 0;
   padding: 1rem;
-  border: 1px solid light-dark(#a893ad, #8b6d93);
+  border: 1px solid var(--t-edge, light-dark(#a893ad, #8b6d93));
   border-radius: 0.375rem;
   resize: vertical;
   font-family: ui-monospace, monospace;
@@ -323,21 +331,21 @@ main:has(.notes) {
   margin: 1rem 0;
   padding: 0.75rem 1rem;
   border-radius: 0.375rem;
-  background: light-dark(#f5f0f6, #35203b);
+  background: var(--t-tint, light-dark(#f5f0f6, #35203b));
 }
 
 .notes .preview .link {
   min-height: 0;
   padding: 0;
   border: 0;
-  color: light-dark(#a92c17, #ff9f8c);
+  color: var(--t-accent, light-dark(#a92c17, #ff9f8c));
   font-weight: 700;
   text-decoration: underline;
 }
 
 .conflict {
   padding: 1rem;
-  border: 2px solid light-dark(#a92c17, #ff9f8c);
+  border: 2px solid var(--t-accent, light-dark(#a92c17, #ff9f8c));
   border-radius: 0.375rem;
 }
 
@@ -351,5 +359,5 @@ main:has(.notes) {
   padding: 0.75rem;
   overflow: auto;
   white-space: pre-wrap;
-  background: light-dark(#f5f0f6, #35203b);
+  background: var(--t-tint, light-dark(#f5f0f6, #35203b));
 }

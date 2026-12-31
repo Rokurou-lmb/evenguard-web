@@ -1,4 +1,4 @@
-import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, SaveRequest, StoredFile } from "../shared/types.js";
+import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, SaveRequest, StoredFile, Theme } from "../shared/types.js";
 
 /** An answer from the server that is not a success. */
 export class ApiError extends Error {
@@ -32,6 +32,7 @@ const memberPath = (campaign: string, username: string) =>
 
 export const api = {
   me: () => call<Me>("/me"),
+  setTheme: (theme: Theme | null) => call("/me/theme", "PUT", { theme }),
   signIn: (username: string, password: string) => call("/sign-in", "POST", { username, password }),
   signOut: () => call("/sign-out", "POST"),
   checkLink: (token: string) => call<LinkInfo>("/links/check", "POST", { token }),

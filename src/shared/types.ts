@@ -42,8 +42,25 @@ export interface Members {
   players: { username: string; canReset: boolean }[];
 }
 
+/** The colour themes to choose from. Their colours are in src/web/themes.css. */
+export const THEMES = [
+  { id: "solarized-light", name: "Solarized Light", scheme: "light" },
+  { id: "catppuccin-latte", name: "Catppuccin Latte", scheme: "light" },
+  { id: "gruvbox-light", name: "Gruvbox Light", scheme: "light" },
+  { id: "solarized-dark", name: "Solarized Dark", scheme: "dark" },
+  { id: "nord", name: "Nord", scheme: "dark" },
+  { id: "dracula", name: "Dracula", scheme: "dark" },
+  { id: "gruvbox-dark", name: "Gruvbox Dark", scheme: "dark" },
+  { id: "catppuccin-mocha", name: "Catppuccin Mocha", scheme: "dark" },
+] as const;
+export type Theme = (typeof THEMES)[number]["id"];
+
+export const isTheme = (value: unknown): value is Theme => THEMES.some(({ id }) => id === value);
+
 export interface Me {
   username: string | null;
+  /** Null for the default, which follows the light or dark setting of the device. */
+  theme: Theme | null;
   /** True until the first account exists. */
   needsSetup: boolean;
 }

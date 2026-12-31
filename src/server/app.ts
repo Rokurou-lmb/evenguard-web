@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
 import type { Campaign, Entry, Kind, LinkInfo, Me, Members, Role, SaveRequest, StoredFile } from "../shared/types.js";
-import { KINDS } from "../shared/types.js";
+import { isTheme, KINDS } from "../shared/types.js";
 import { type Accounts, SIGN_IN_DAYS } from "./accounts.js";
 import { StorageError } from "./files.js";
 import { nameIn, playersOf, roleIn, Storage } from "./storage.js";
@@ -71,6 +71,7 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
       }
       request.role = role;
     });
+    addTheme(routes, accounts);
     addCampaigns(routes, storage);
     addFiles(routes, storage);
     addMembers(routes, storage, accounts);
@@ -95,10 +96,14 @@ function setCookie(request: FastifyRequest, reply: FastifyReply, token: string |
 
 /** The routes that work without being signed in. */
 function addSignIn(app: FastifyInstance, accounts: Accounts, storage: Storage): void {
-  app.get("/api/me", async (request): Promise<Me> => ({
-    username: await accounts.whoIs(tokenOf(request)),
-    needsSetup: await accounts.isEmpty(),
-  }));
+  app.get("/api/me", async (request): Promise<Me> => {
+    const username = await accounts.whoIs(tokenOf(request));
+    return {
+      username,
+      theme: username === null ? null : await accounts.themeOf(username),
+      needsSetup: await accounts.isEmpty(),
+    };
+  });
 
   app.post<{ Body: { username: string; password: string } }>(
     "/api/sign-in",
@@ -144,6 +149,15 @@ function addSignIn(app: FastifyInstance, accounts: Accounts, storage: Storage): 
       return {};
     },
   );
+}
+
+function addTheme(app: FastifyInstance, accounts: Accounts): void {
+  const body = { type: "object", required: ["theme"], properties: { theme: { type: ["string", "null"] } } };
+  app.put<{ Body: { theme: string | null } }>("/api/me/theme", { schema: { body } }, async ({ body: { theme }, username }) => {
+    if (theme !== null && !isTheme(theme)) throw new StorageError(400, "There is no such theme.");
+    await accounts.setTheme(username, theme);
+    return {};
+  });
 }
 
 async function join(storage: Storage, campaign: string, username: string): Promise<void> {
