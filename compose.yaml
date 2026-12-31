@@ -1,7 +1,7 @@
 # Runs Evenguard with Docker. See docs/setup.md.
 services:
   evenguard:
-    image: ghcr.io/rokurou-lmb/evenguard-web:${EVENGUARD_VERSION:-0.1}
+    image: ghcr.io/rokurou-lmb/evenguard-web:${EVENGUARD_VERSION:-0.2}
     restart: unless-stopped
     init: true
     # On Linux, the user who owns the two folders below.
