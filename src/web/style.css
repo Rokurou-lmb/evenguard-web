@@ -50,6 +50,45 @@ input {
   color: light-dark(#a11, #f99);
 }
 
+select {
+  font: inherit;
+  padding: 0.35rem 0.5rem;
+}
+
+.account {
+  text-align: right;
+}
+
+.account-form {
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 24rem;
+}
+
+.account-form h2 {
+  margin: 0;
+}
+
+.account-form label:not([hidden]),
+.link-box label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account-form input,
+.link-box input {
+  flex: none;
+}
+
+.link-box {
+  margin-top: 1rem;
+}
+
+.link-box button {
+  margin-top: 0.5rem;
+}
+
 /* Session notes */
 main:has(.notes) {
   max-width: 84rem;
@@ -68,6 +107,7 @@ main:has(.notes) {
 }
 
 .notes button,
+.notes select,
 .notes input:not([type="checkbox"]) {
   min-height: 2.75rem;
   border: 1px solid light-dark(#a893ad, #8b6d93);
@@ -184,6 +224,7 @@ main:has(.notes) {
 }
 
 .editor .row > label {
+  display: block; /* The character sheet has a flex style for .title. */
   flex: 1 1 14rem;
   min-width: 0;
 }
@@ -192,7 +233,8 @@ main:has(.notes) {
   flex: 0 1 auto;
 }
 
-.editor .row > label input {
+.editor .row > label input,
+.editor .row > label select {
   display: block;
   width: 100%;
 }

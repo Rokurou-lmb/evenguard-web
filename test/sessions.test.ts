@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatSelection, newestFirst, newSession, splitList, toggleTask, toList } from "../src/web/sessions.js";
+import { formatSelection, newestFirst, newDmNote, newSession, splitList, toggleTask, toList } from "../src/web/sessions.js";
 
 const entry = (id: string, fields = {}) => ({ id, name: id, fields });
 
@@ -41,4 +41,10 @@ test("ticking a task changes only its own line", () => {
 test("formatting wraps the selection or marks its lines", () => {
   expect(formatSelection("a word", 2, 6, "bold")).toEqual({ start: 2, end: 6, insert: "**word**", select: [4, 8] });
   expect(formatSelection("x\none\ntwo", 3, 9, "list")).toMatchObject({ start: 2, end: 9, insert: "- one\n- two" });
+});
+
+test("DM notes with the same title get different file names", () => {
+  expect(newDmNote("The Traitor!", []).id).toBe("the-traitor");
+  expect(newDmNote("The traitor", [entry("the-traitor"), entry("the-traitor-2")]).id).toBe("the-traitor-3");
+  expect(newDmNote("???", []).id).toBe("note");
 });

@@ -1,4 +1,4 @@
-import type { Entry, Kind, SaveRequest, StoredFile } from "../shared/types.js";
+import type { Campaign, Entry, Kind, Link, LinkInfo, Me, Members, SaveRequest, StoredFile } from "../shared/types.js";
 
 /** An answer from the server that is not a success. */
 export class ApiError extends Error {
@@ -11,7 +11,7 @@ export class ApiError extends Error {
 }
 
 async function call<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-  const response = await fetch(`/api/campaigns${path}`, {
+  const response = await fetch(`/api${path}`, {
     method,
     ...(body === undefined
       ? {}
@@ -24,19 +24,35 @@ async function call<T>(path: string, method = "GET", body?: unknown): Promise<T>
   return (await response.json()) as T;
 }
 
+const campaignPath = (campaign: string) => `/campaigns/${encodeURIComponent(campaign)}`;
 const filePath = (campaign: string, kind: Kind, id: string) =>
-  `/${encodeURIComponent(campaign)}/${kind}/${encodeURIComponent(id)}`;
+  `${campaignPath(campaign)}/${kind}/${encodeURIComponent(id)}`;
+const memberPath = (campaign: string, username: string) =>
+  `${campaignPath(campaign)}/members/${encodeURIComponent(username)}`;
 
 export const api = {
-  listCampaigns: () => call<Entry[]>(""),
-  createCampaign: (id: string, name: string) => call<StoredFile>("", "POST", { id, name }),
+  me: () => call<Me>("/me"),
+  signIn: (username: string, password: string) => call("/sign-in", "POST", { username, password }),
+  signOut: () => call("/sign-out", "POST"),
+  checkLink: (token: string) => call<LinkInfo>("/links/check", "POST", { token }),
+  /** Without a password, the person who is signed in joins the campaign. */
+  useLink: (token: string, account: { username?: string; password?: string } = {}) =>
+    call("/links/use", "POST", { token, ...account }),
+  listMembers: (campaign: string) => call<Members>(`${campaignPath(campaign)}/members`),
+  createInvite: (campaign: string) => call<Link>(`${campaignPath(campaign)}/invites`, "POST"),
+  createReset: (campaign: string, username: string) => call<Link>(`${memberPath(campaign, username)}/reset`, "POST"),
+  removePlayer: (campaign: string, username: string) => call(memberPath(campaign, username), "DELETE"),
+  listCampaigns: () => call<Campaign[]>("/campaigns"),
+  createCampaign: (id: string, name: string) => call<StoredFile>("/campaigns", "POST", { id, name }),
   /** With a search, lists only the files whose fields or text contain it. */
   listFiles: (campaign: string, kind: Kind, search = "") =>
-    call<Entry[]>(`/${encodeURIComponent(campaign)}/${kind}${search && `?q=${encodeURIComponent(search)}`}`),
+    call<Entry[]>(`${campaignPath(campaign)}/${kind}${search && `?q=${encodeURIComponent(search)}`}`),
   readFile: (campaign: string, kind: Kind, id: string) => call<StoredFile>(filePath(campaign, kind, id)),
   saveFile: (campaign: string, kind: Kind, id: string, request: SaveRequest) =>
     call<StoredFile>(filePath(campaign, kind, id), "PUT", request),
 };
+
+export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Turns a name such as "Éowyn of Rohan" into a file name such as "eowyn-of-rohan". */
 export function toId(name: string): string {

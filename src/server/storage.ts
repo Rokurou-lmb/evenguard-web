@@ -1,21 +1,8 @@
-import { createHash, randomUUID } from "node:crypto";
-import { lstat, mkdir, open, readdir, readFile, realpath, rename, rm } from "node:fs/promises";
+import { mkdir, readdir, realpath } from "node:fs/promises";
 import path from "node:path";
-import type { Entry, Kind, SaveRequest, StoredFile } from "../shared/types.js";
+import type { Entry, Fields, Kind, Role, SaveRequest, StoredFile } from "../shared/types.js";
 import { KINDS } from "../shared/types.js";
-import { formatMarkdown, MarkdownFormatError, parseMarkdown } from "./markdown.js";
-
-export class StorageError extends Error {
-  constructor(
-    readonly statusCode: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_ID_LENGTH = 80;
+import { checkId, hasCode, isId, MarkdownFiles, StorageError } from "./files.js";
 
 /**
  * Reads and writes the Markdown files:
@@ -23,12 +10,13 @@ const MAX_ID_LENGTH = 80;
  *   <root>/<campaign>/campaign.md
  *   <root>/<campaign>/characters/<id>.md
  *   <root>/<campaign>/sessions/<id>.md
+ *   <root>/<campaign>/dm-notes/<id>.md
  */
-export class Storage {
+export class Storage extends MarkdownFiles {
   private readonly root: string;
-  private readonly queues = new Map<string, Promise<unknown>>();
 
   constructor(root: string) {
+    super();
     this.root = path.resolve(root);
   }
 
@@ -37,7 +25,7 @@ export class Storage {
     return Promise.all(names.map((id) => this.entry(id, path.join(this.root, id, "campaign.md"))));
   }
 
-  async createCampaign(id: string, name: string): Promise<StoredFile> {
+  async createCampaign(id: string, name: string, dm: string): Promise<StoredFile> {
     checkId(id);
     const folder = path.join(this.root, id);
     await mkdir(this.root, { recursive: true });
@@ -47,7 +35,36 @@ export class Storage {
       if (hasCode(error, "EEXIST")) throw new StorageError(409, `The campaign "${id}" already exists.`);
       throw error;
     }
-    return this.write(id, path.join(folder, "campaign.md"), { fields: { name }, body: "", version: null });
+    return this.write(id, path.join(folder, "campaign.md"), {
+      fields: { type: "campaign", format: 1, name, dm, players: [] },
+      body: "",
+      version: null,
+    });
+  }
+
+  async readCampaign(id: string): Promise<StoredFile> {
+    checkId(id);
+    const folder = path.join(this.root, id);
+    try {
+      await this.checkInside(folder);
+    } catch (error) {
+      if (hasCode(error, "ENOENT")) throw new StorageError(404, `There is no campaign "${id}".`);
+      throw error;
+    }
+    return this.read(id, path.join(folder, "campaign.md"));
+  }
+
+  /** Changes fields of campaign.md. Starts again when someone else saved the file in between. */
+  async changeCampaign(id: string, change: (fields: Fields) => Fields): Promise<void> {
+    for (let attempt = 1; ; attempt++) {
+      const { fields, body, version } = await this.readCampaign(id);
+      try {
+        await this.write(id, path.join(this.root, id, "campaign.md"), { fields: change(fields), body, version });
+        return;
+      } catch (error) {
+        if (!(error instanceof StorageError && error.statusCode === 409) || attempt === 5) throw error;
+      }
+    }
   }
 
   /** With a search, lists only the files whose text or fields contain it, in upper or lower case. */
@@ -139,86 +156,20 @@ export class Storage {
       throw error;
     }
   }
-
-  private async read(id: string, file: string): Promise<StoredFile> {
-    const text = await this.readText(file);
-    if (text === null) throw new StorageError(404, `There is no file "${id}".`);
-    try {
-      return { id, ...parseMarkdown(text), version: versionOf(text) };
-    } catch (error) {
-      if (error instanceof MarkdownFormatError) throw new StorageError(422, error.message);
-      throw error;
-    }
-  }
-
-  private async readText(file: string): Promise<string | null> {
-    try {
-      if (!(await lstat(file)).isFile()) throw new StorageError(403, "Only regular files can be opened.");
-      return await readFile(file, "utf8");
-    } catch (error) {
-      if (hasCode(error, "ENOENT")) return null;
-      throw error;
-    }
-  }
-
-  private write(id: string, file: string, request: SaveRequest): Promise<StoredFile> {
-    return this.inOrder(file, async () => {
-      const current = await this.readText(file);
-      const currentVersion = current === null ? null : versionOf(current);
-      if (currentVersion !== request.version) {
-        throw new StorageError(409, `"${id}" was changed or created somewhere else. Reload it before saving.`);
-      }
-      const text = formatMarkdown(request.fields, request.body, current);
-      await replaceFile(file, text);
-      return { id, fields: request.fields, body: request.body, version: versionOf(text) };
-    });
-  }
-
-  /** Runs the writes to one file one after another. */
-  private async inOrder<T>(file: string, task: () => Promise<T>): Promise<T> {
-    const previous = this.queues.get(file) ?? Promise.resolve();
-    const result = previous.then(task, task);
-    this.queues.set(file, result);
-    try {
-      return await result;
-    } finally {
-      if (this.queues.get(file) === result) this.queues.delete(file);
-    }
-  }
 }
 
-/** Writes a complete temporary file, then swaps it in, so readers see the old or the new text. */
-async function replaceFile(file: string, text: string): Promise<void> {
-  const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
-  try {
-    const handle = await open(temporary, "wx");
-    try {
-      await handle.writeFile(text, "utf8");
-      await handle.sync();
-    } finally {
-      await handle.close();
-    }
-    await rename(temporary, file);
-  } catch (error) {
-    await rm(temporary, { force: true });
-    throw error;
-  }
+/** What someone is in a campaign, going by its campaign.md, or null for someone who is not in it. */
+export function roleIn(campaign: Fields, username: string): Role | null {
+  if (nameIn(campaign.dm) === username) return "dm";
+  return playersOf(campaign).includes(username) ? "player" : null;
 }
 
-function isId(id: string): boolean {
-  return id.length <= MAX_ID_LENGTH && ID.test(id);
+export function playersOf(campaign: Fields): string[] {
+  const { players } = campaign;
+  return (Array.isArray(players) ? players : [players]).map(nameIn).filter((name) => name !== null);
 }
 
-function checkId(id: string): void {
-  if (!isId(id)) {
-    throw new StorageError(400, "Ids may only use lowercase letters, numbers and single dashes.");
-  }
-}
-
-function versionOf(text: string): string {
-  return createHash("sha256").update(text).digest("hex").slice(0, 16);
-}
-
-function hasCode(error: unknown, code: string): boolean {
-  return (error as NodeJS.ErrnoException | null)?.code === code;
+/** Someone may have written a name such as 1234 by hand, which YAML reads as a number. */
+export function nameIn(value: unknown): string | null {
+  return (typeof value === "string" && value !== "") || typeof value === "number" ? String(value) : null;
 }

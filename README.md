@@ -2,7 +2,23 @@
 
 A self hosted webapp for D&D 5e character sheets and session notes. It stores its data as Markdown files on the server.
 
-You can create campaigns, fill in character sheets, and write session notes in Markdown.
+You can create campaigns, fill in character sheets, and write session notes in Markdown. Each person at the table has their own login.
+
+To run it for your table, follow [Set up Evenguard for your table](docs/setup.md).
+
+## Who can do what
+
+Whoever creates a campaign is its DM, and invites players with one-time links.
+
+| | DM | Player |
+| --- | --- | --- |
+| Own characters | Edit | Edit |
+| Other characters | Edit | No access |
+| Session notes | Edit | Edit |
+| DM notes | Edit | No access |
+| Invites and new passwords | Yes | No |
+
+The server checks this on every request. A player can still read the names of other characters where the session notes mention them.
 
 ## Character sheet
 
@@ -30,15 +46,14 @@ npm run build
 npm start
 ```
 
-Then open <http://localhost:3000>.
-
-**There is no login yet.** Accounts for each player are planned. By default the app only answers on the computer it runs on. Anyone who can reach it can read and change everything, so keep it on your own computer until then.
+The first time, the server prints a link for creating your account. After that, open <http://localhost:3000>.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
 | `DATA_DIR` | `data` in this folder | Where the Markdown files are kept |
+| `ACCOUNTS_DIR` | `accounts` in this folder | Where the accounts are kept. It must be outside `DATA_DIR`. |
 | `PORT` | `3000` | The port of the server |
-| `HOST` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to your network. |
+| `HOST` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to your network, where passwords then travel without encryption. |
 
 For example: `PORT=8080 DATA_DIR=/srv/evenguard npm start`
 
@@ -50,7 +65,12 @@ data/
     campaign.md
     characters/maelis-thornwick.md
     sessions/003-the-drowned-lamp.md
+    dm-notes/what-the-keeper-left-behind.md
+accounts/
+  dana.md
 ```
+
+`campaign.md` names the `dm` and the `players` by username, and each character names its `owner`. The account files hold password hashes, never passwords.
 
 Each file has structured fields at the top and free Markdown text below:
 
@@ -67,7 +87,7 @@ Does not trust the harbourmaster.
 
 You can also edit the files by hand. The app keeps comments and fields it does not know. If a file changed after the page loaded it, the app refuses to save over it.
 
-Git ignores the `data` folder, because this repository is public. Back the folder up yourself.
+Git ignores the `data` and `accounts` folders, because this repository is public. Back them up yourself.
 
 File and folder names use lowercase letters, numbers and single dashes. The app does not show files with other names, and it does not follow links.
 
@@ -79,15 +99,27 @@ npm test
 npm run typecheck
 ```
 
-- `src/server` is the Fastify server. `storage.ts` is the only part that touches the files.
+- `src/server` is the Fastify server. `app.ts` has the routes and the access check, `storage.ts` keeps the campaigns, and `accounts.ts` keeps the accounts.
 - `src/web` is the React page.
 - `src/shared` has the types that both use.
 
+While you develop, the page is on port 5173, so change the port in the link for the first account.
+
+All requests except the first four need the sign-in cookie.
+
 | Request | What it does |
 | --- | --- |
+| `GET /api/me` | Says who is signed in |
+| `POST /api/sign-in`, `POST /api/sign-out` | Signs in with `{ username, password }`, or out |
+| `POST /api/links/check` | Says what the one-time link `{ token }` is for |
+| `POST /api/links/use` | Uses it with `{ token, username, password }`. Someone signed in can join with only the token. |
+| `GET /api/campaigns/:campaign/members` | Lists the players. This and the next three are for the DM. |
+| `POST /api/campaigns/:campaign/invites` | Creates an invite |
+| `POST /api/campaigns/:campaign/members/:username/reset` | Creates a link for a new password |
+| `DELETE /api/campaigns/:campaign/members/:username` | Removes a player |
 | `GET /api/campaigns` | Lists the campaigns |
 | `POST /api/campaigns` | Creates one from `{ id, name }` |
-| `GET /api/campaigns/:campaign/:kind` | Lists the `characters` or `sessions` with their fields |
+| `GET /api/campaigns/:campaign/:kind` | Lists the `characters`, `sessions` or `dm-notes` with their fields |
 | `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |
 | `GET /api/campaigns/:campaign/:kind/:id` | Returns `{ id, fields, body, version }` |
 | `PUT /api/campaigns/:campaign/:kind/:id` | Saves `{ fields, body, version }` |

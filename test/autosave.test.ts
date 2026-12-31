@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { Storage, StorageError } from "../src/server/storage.js";
+import { StorageError } from "../src/server/files.js";
+import { Storage } from "../src/server/storage.js";
 import { Autosave } from "../src/web/autosave.js";
 
 // The autosave runs against the real storage, so its versions and conflicts are real too.
@@ -21,7 +22,7 @@ beforeEach(async () => {
   storage = new Storage(dir);
   file = path.join(dir, "demo/sessions/001.md");
   before = after = null;
-  await storage.createCampaign("demo", "Demo");
+  await storage.createCampaign("demo", "Demo", "dana");
   const created = await storage.saveFile("demo", "sessions", "001", { fields: { title: "One" }, body: "start", version: null });
   autosave = new Autosave(created, {
     save: async (request) => {

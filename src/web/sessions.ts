@@ -25,6 +25,15 @@ export function newSession(title: string, existing: Entry[], today = new Date())
   };
 }
 
+/** A new private note of the DM. A second note with the same title gets a number in its file name. */
+export function newDmNote(title: string, existing: Entry[]): { id: string; fields: Fields; body: string } {
+  const base = toId(title).slice(0, 70).replace(/-+$/, "") || "note";
+  const taken = new Set(existing.map(({ id }) => id));
+  let id = base;
+  for (let number = 2; taken.has(id); number++) id = `${base}-${number}`;
+  return { id, fields: { type: "dm-note", format: 1, title }, body: "" };
+}
+
 /** Reads a list field, which someone may have written by hand as a single value. */
 export function toList(value: unknown): string[] {
   if (value === undefined || value === null || value === "") return [];
