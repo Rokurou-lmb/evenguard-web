@@ -16,7 +16,7 @@ npm start
 
 Then open <http://localhost:3000>.
 
-**There is no login.** By default the app only answers on the computer it runs on. Anyone who can reach it can read and change everything, so do not put it on the internet.
+**There is no login yet.** Accounts for each player are planned. By default the app only answers on the computer it runs on. Anyone who can reach it can read and change everything, so keep it on your own computer until then.
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
