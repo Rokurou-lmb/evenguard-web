@@ -1,0 +1,122 @@
+button.picture,
+.sheet button.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  cursor: zoom-in;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 25%;
+}
+
+.viewer {
+  max-width: 96vw;
+  max-height: 96vh;
+  padding: 0;
+  border: 0;
+  background: #000;
+  cursor: zoom-out;
+}
+
+.viewer::backdrop {
+  background: rgb(0 0 0 / 80%);
+}
+
+.viewer img {
+  display: block;
+  max-width: 96vw;
+  max-height: 96vh;
+}
+
+.viewer button,
+.sheet .viewer button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  border: 1px solid #fff;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+}
+
+.upload {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-height: 2.75rem;
+  padding: 0 0.9rem;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
+  color: var(--wine, inherit);
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+/* Lies invisibly over the label, so the keyboard reaches it and files can be dropped on it. */
+.upload input,
+.sheet .upload input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.upload:focus-within {
+  outline: 3px solid var(--t-focus, light-dark(#1f6feb, #79b0ff));
+  outline-offset: 2px;
+}
+
+.sheet .title .portrait {
+  flex: none;
+  width: 7rem;
+  height: 7rem;
+  border: 2px solid var(--t-on-banner, #fff);
+}
+
+.title .upload.portrait {
+  border-style: dashed;
+  color: var(--t-on-banner, #fff);
+}
+
+.gallery,
+.party {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.party {
+  grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr));
+  text-align: center;
+}
+
+.gallery li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.gallery .line {
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 2.75rem;
+}
+
+.gallery input {
+  flex: none;
+}

@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import type { Campaign, Entry, Kind, LinkInfo, Me, Members, Role, SaveRequest, StoredFile } from "../shared/types.js";
-import { isTheme, KINDS } from "../shared/types.js";
+import type { Campaign, Entry, Kind, LinkInfo, Me, Members, PartyMember, Role, SaveRequest, StoredFile } from "../shared/types.js";
+import { isPicture, isTheme, KINDS, MAX_PICTURE_MB } from "../shared/types.js";
 import { type Accounts, SIGN_IN_DAYS } from "./accounts.js";
 import { StorageError } from "./files.js";
 import { nameIn, playersOf, roleIn, Storage } from "./storage.js";
@@ -47,7 +47,7 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
   app.decorateRequest("username", "");
   app.decorateRequest("role", "player");
   app.addHook("onSend", async (request, reply) => {
-    if (request.url.startsWith("/api/")) reply.header("Cache-Control", "no-store");
+    if (request.url.startsWith("/api/") && !reply.hasHeader("Cache-Control")) reply.header("Cache-Control", "no-store");
   });
 
   addSignIn(app, accounts, storage);
@@ -74,6 +74,7 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
     addTheme(routes, accounts);
     addCampaigns(routes, storage);
     addFiles(routes, storage);
+    addPictures(routes, storage);
     addMembers(routes, storage, accounts);
   });
 
@@ -258,6 +259,57 @@ function addFiles(app: FastifyInstance, storage: Storage): void {
       return storage.saveFile(campaign, kind, id, { ...request.body, fields });
     },
   );
+}
+
+const PICTURE_MIME: Record<string, string> = { jpg: "image/jpeg", png: "image/png", webp: "image/webp", gif: "image/gif" };
+
+function addPictures(app: FastifyInstance, storage: Storage): void {
+  type OfFile = { Params: { campaign: string; kind: Kind; id: string } };
+  type OfPicture = { Params: { campaign: string; kind: Kind; id: string; picture: string } };
+  const schema = { params: fileParams };
+
+  app.addContentTypeParser(/^image\//, { parseAs: "buffer", bodyLimit: MAX_PICTURE_MB * 1024 * 1024 }, (_request, body, done) => done(null, body));
+
+  /** The pictures of a file are for whoever may open the file. */
+  async function checkAccess({ params, role, username }: FastifyRequest<OfFile>): Promise<void> {
+    if (params.kind === "characters" && role !== "dm") await readOwn(storage, params.campaign, params.id, username);
+  }
+
+  /** The main pictures of the players' characters. Those of the DM's own characters could give something away. */
+  async function party(campaign: string): Promise<PartyMember[]> {
+    const players = playersOf((await storage.readCampaign(campaign)).fields);
+    return (await storage.listFiles(campaign, "characters")).flatMap(({ id, name, fields }) =>
+      isPicture(fields.portrait) && players.includes(nameIn(fields.owner) ?? "") ? [{ id, name, portrait: fields.portrait }] : [],
+    );
+  }
+
+  app.get<{ Params: { campaign: string } }>("/api/campaigns/:campaign/party", ({ params }) => party(params.campaign));
+
+  app.post<OfFile & { Body: Buffer }>("/api/campaigns/:campaign/:kind/:id/pictures", { schema, bodyLimit: MAX_PICTURE_MB * 1024 * 1024 }, async (request) => {
+    const { campaign, kind, id } = request.params;
+    await checkAccess(request);
+    if (!Buffer.isBuffer(request.body)) throw new StorageError(415, "Send a picture.");
+    return { file: await storage.savePicture(campaign, kind, id, request.body) };
+  });
+
+  app.get<OfPicture>("/api/campaigns/:campaign/:kind/:id/pictures/:picture", { schema }, async (request, reply) => {
+    const { campaign, kind, id, picture } = request.params;
+    const isShared = kind === "characters" && (await party(campaign)).some((member) => member.id === id && member.portrait === picture);
+    if (!isShared) await checkAccess(request);
+    const content = await storage.readPicture(campaign, kind, id, picture);
+    return reply
+      .header("Cache-Control", "private, max-age=3600")
+      .header("X-Content-Type-Options", "nosniff")
+      .type(PICTURE_MIME[picture.split(".")[1]!]!)
+      .send(content);
+  });
+
+  app.delete<OfPicture>("/api/campaigns/:campaign/:kind/:id/pictures/:picture", { schema }, async (request) => {
+    const { campaign, kind, id, picture } = request.params;
+    await checkAccess(request);
+    await storage.removePicture(campaign, kind, id, picture);
+    return {};
+  });
 }
 
 /** Answers as if other players' characters did not exist. */

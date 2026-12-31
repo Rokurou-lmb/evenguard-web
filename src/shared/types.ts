@@ -29,6 +29,20 @@ export interface SaveRequest {
   version: string | null;
 }
 
+/** The file name of an uploaded picture. The server makes it from the content. */
+const PICTURE = /^[0-9a-f]{32}\.(?:jpg|png|webp|gif)$/;
+export const isPicture = (value: unknown): value is string => typeof value === "string" && PICTURE.test(value);
+
+export const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const MAX_PICTURE_MB = 10;
+
+/** What everyone in a campaign sees of a player's character. */
+export interface PartyMember {
+  id: string;
+  name: string;
+  portrait: string;
+}
+
 export type Role = "dm" | "player";
 
 export interface Campaign extends Entry {

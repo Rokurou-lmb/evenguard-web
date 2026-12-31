@@ -70,13 +70,13 @@ export class MarkdownFiles {
   }
 }
 
-/** Writes a complete temporary file, then swaps it in, so readers see the old or the new text. */
-async function replaceFile(file: string, text: string, mode: number): Promise<void> {
+/** Writes a complete temporary file, then swaps it in, so readers see the old or the new content. */
+export async function replaceFile(file: string, content: string | Uint8Array, mode: number): Promise<void> {
   const temporary = path.join(path.dirname(file), `.${path.basename(file)}.${randomUUID()}.tmp`);
   try {
     const handle = await open(temporary, "wx", mode);
     try {
-      await handle.writeFile(text, "utf8");
+      await handle.writeFile(content);
       await handle.sync();
     } finally {
       await handle.close();
