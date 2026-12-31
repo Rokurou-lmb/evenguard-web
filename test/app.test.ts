@@ -1,23 +1,25 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
-import type { FastifyInstance } from "fastify";
 import { afterEach, beforeEach, expect, test } from "vitest";
-import { buildApp } from "../src/server/app.js";
+import { type Client, startServer } from "./server.js";
 
 let base: string;
 let dataDir: string;
-let app: FastifyInstance;
+let app: Client;
+let close: () => Promise<void>;
 
 beforeEach(async () => {
   base = await mkdtemp(path.join(os.tmpdir(), "evenguard-"));
   dataDir = path.join(base, "data");
-  app = await buildApp({ dataDir });
+  const server = await startServer(base);
+  close = server.close;
+  app = await server.setUp("dana");
   await app.inject({ method: "POST", url: "/api/campaigns", payload: { id: "demo", name: "Demo" } });
 });
 
 afterEach(async () => {
-  await app.close();
+  await close();
   await rm(base, { recursive: true, force: true });
 });
 
@@ -37,7 +39,7 @@ test("a file is saved as Markdown and comes back unchanged", async () => {
     { id: "mira", name: "Mira", fields: content.fields },
   ]);
   expect((await app.inject("/api/campaigns")).json()).toEqual([
-    { id: "demo", name: "Demo", fields: { name: "Demo" } },
+    { id: "demo", name: "Demo", role: "dm", fields: { type: "campaign", format: 1, name: "Demo", dm: "dana", players: [] } },
   ]);
 });
 
@@ -66,7 +68,7 @@ test.each(["..%2F..%2Fsecret", "..", "%2Fetc%2Fpasswd", "..%5Csecret", "a%00b", 
       expect((await put(url, { fields: {}, body: "x", version: null })).statusCode).toBeGreaterThanOrEqual(400);
     }
     expect(await readFile(path.join(base, "secret.md"), "utf8")).toBe("secret");
-    expect(await readdir(base)).toEqual(["data", "secret.md"]);
+    expect(await readdir(base)).toEqual(["accounts", "data", "secret.md"]);
   },
 );
 
@@ -74,6 +76,7 @@ test("links that lead out of the data folder are not followed", async () => {
   const outside = path.join(base, "outside");
   await mkdir(path.join(outside, "characters"), { recursive: true });
   await writeFile(path.join(outside, "characters/mira.md"), "secret");
+  await writeFile(path.join(outside, "campaign.md"), "---\ndm: dana\n---\n");
   await symlink(outside, path.join(dataDir, "linked"));
   await mkdir(path.join(dataDir, "demo/characters"));
   await symlink(path.join(outside, "characters/mira.md"), path.join(dataDir, "demo/characters/mira.md"));

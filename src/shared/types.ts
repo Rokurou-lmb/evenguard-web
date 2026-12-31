@@ -1,7 +1,7 @@
 /** Structured values kept in the YAML block at the top of a file. */
 export type Fields = Record<string, unknown>;
 
-export const KINDS = ["characters", "sessions"] as const;
+export const KINDS = ["characters", "sessions", "dm-notes"] as const;
 export type Kind = (typeof KINDS)[number];
 
 export interface Entry {
@@ -28,3 +28,36 @@ export interface SaveRequest {
   /** The version last read, or null to create a new file. */
   version: string | null;
 }
+
+export type Role = "dm" | "player";
+
+export interface Campaign extends Entry {
+  /** What the person asking is in this campaign. */
+  role: Role;
+}
+
+export interface Members {
+  dm: string;
+  /** canReset is false for someone who is also in another DM's campaign. */
+  players: { username: string; canReset: boolean }[];
+}
+
+export interface Me {
+  username: string | null;
+  /** True until the first account exists. */
+  needsSetup: boolean;
+}
+
+/** A one-time link. The page adds the token to its own address. */
+export interface Link {
+  token: string;
+  expires: string;
+}
+
+/** What a one-time link is for. */
+export type LinkInfo =
+  | { kind: "setup" }
+  | { kind: "invite"; campaign: string }
+  | { kind: "reset"; username: string };
+
+export const MIN_PASSWORD_LENGTH = 10;

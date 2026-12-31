@@ -10,6 +10,7 @@
     "dev": "concurrently -k -n server,web \"tsx watch src/server/main.ts\" \"vite\"",
     "build": "vite build && tsc -p tsconfig.server.json",
     "start": "node dist/server/main.js",
+    "reset-password": "node dist/server/main.js reset-password",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
