@@ -483,7 +483,7 @@ main:has(.notes) {
 }
 
 /* A character sheet and the notes next to each other */
-body:has(.split) {
+body:has(.split, .player) {
   margin: 0;
 }
 
@@ -494,12 +494,14 @@ body:has(.split) {
   height: 100dvh;
 }
 
-.split .pane {
+.split .pane,
+.player .pane {
   container-type: inline-size;
   overflow: auto;
 }
 
-.split .sheet {
+.split .sheet,
+.player .sheet {
   min-height: 100%;
 }
 
@@ -592,6 +594,90 @@ body:has(.split) {
   }
 
   .divider {
+    display: none;
+  }
+}
+
+/* The view of a player: character, party and notes, with a tab for each */
+.player {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.player .parts {
+  flex: 1;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+}
+
+.player > nav {
+  display: flex;
+  border-bottom: 1px solid var(--t-line, light-dark(#d0c2d4, #5b4562));
+}
+
+.player > nav button {
+  min-height: 2.75rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.player > nav button:is([aria-current="true"], [aria-pressed="true"]) {
+  background: var(--t-banner, #35203b);
+  color: var(--t-on-banner, #fff);
+  font-weight: 700;
+}
+
+.player > nav button:focus-visible {
+  outline: 3px solid var(--t-focus, #e8644c);
+  outline-offset: -3px;
+}
+
+@media (min-width: 56.01rem) {
+  .player .parts:not([data-show="beside"]) > .divider,
+  .player [data-show="beside"] > [data-part="party"],
+  .player [data-show="character"] > :not([data-part="character"]),
+  .player [data-show="party"] > :not([data-part="party"]),
+  .player [data-show="notes"] > :not([data-part="notes"]) {
+    display: none;
+  }
+
+  .player [data-show="beside"] {
+    grid-template-columns: minmax(0, var(--share)) 0.75rem minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 56rem) {
+  .player {
+    flex-direction: column-reverse;
+  }
+
+  .player .parts {
+    grid-template-columns: repeat(3, 100%);
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+  }
+
+  .player .pane {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  .player > nav {
+    border-top: 1px solid var(--t-line, light-dark(#d0c2d4, #5b4562));
+    border-bottom: 0;
+  }
+
+  .player > nav button {
+    flex: 1;
+  }
+
+  .player > nav .beside {
     display: none;
   }
 }

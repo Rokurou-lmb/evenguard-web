@@ -44,12 +44,15 @@ interface Props {
   openNewest: boolean;
   /** The character whose sheet is open beside the notes. */
   shownCharacter: string | null;
-  onClose: () => void;
+  /** Left out where the notes always stay open. */
+  onClose?: () => void;
+  /** Gets what keeps the open file saved, or null when it closes. */
+  onReady?: (autosave: Autosave | null) => void;
   onOpenCharacter: (id: string) => void;
 }
 
 /** The sessions or the DM notes of a campaign beside an editor that saves in the background. */
-export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClose, onOpenCharacter }: Props) {
+export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClose, onReady, onOpenCharacter }: Props) {
   const words = WORDS[kind];
   /** The files in the list: sessions or DM notes. */
   const [files, setFiles] = useState<Entry[] | null>(null);
@@ -125,7 +128,7 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
   return (
     <div className="notes">
       <nav aria-label={words.many}>
-        <button type="button" onClick={() => leave(onClose)}>{shownCharacter === null ? `Back to ${campaign.name}` : "Close notes"}</button>
+        {onClose && <button type="button" onClick={() => leave(onClose)}>{shownCharacter === null ? `Back to ${campaign.name}` : "Close notes"}</button>}
         <CharacterChoice characters={register.filter(({ canOpen }) => canOpen)} shown={shownCharacter} onOpen={onOpenCharacter} />
         <form onSubmit={create}>
           <input aria-label={words.create} placeholder={words.create} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
@@ -160,10 +163,14 @@ export function SessionNotes({ kind, campaign, openNewest, shownCharacter, onClo
           sessions={sessions}
           view={view}
           onView={setView}
-          onReady={(autosave) => (current.current = autosave)}
+          onReady={(autosave) => {
+            current.current = autosave;
+            onReady?.(autosave);
+          }}
           onSaved={() => setChanges((count) => count + 1)}
           onDiscard={() => {
             current.current = null;
+            onReady?.(null);
             setChanges((count) => count + 1);
             setOpenId(null);
           }}

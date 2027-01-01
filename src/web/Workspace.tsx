@@ -15,6 +15,20 @@ const KEY = "sheet-share";
 
 type Tab = "sheet" | "notes";
 
+/** The width of the sheet beside the notes. This device remembers it. */
+export function useShare(): [share: number, resize: (next: number) => void] {
+  const [share, setShare] = useState(savedShare);
+  function resize(next: number) {
+    setShare(next);
+    try {
+      localStorage.setItem(KEY, String(next));
+    } catch {
+      // The width then only lasts until the page is loaded again.
+    }
+  }
+  return [share, resize];
+}
+
 function savedShare(): number {
   try {
     return clampShare(Number(localStorage.getItem(KEY) ?? DEFAULT_SHARE));
@@ -37,7 +51,7 @@ export function Workspace({ campaign, start, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("sheet");
   const frame = useRef<HTMLDivElement>(null);
   const opened = useRef<Tab>("sheet");
-  const [share, setShare] = useState(savedShare);
+  const [share, resize] = useShare();
   const sheet = useRef<Autosave | null>(null);
   const split = character !== null && notes !== null;
 
@@ -73,15 +87,6 @@ export function Workspace({ campaign, start, onClose }: Props) {
   function showNotes() {
     setOpen((open) => ({ ...open, notes: "sessions" }));
     opened.current = "notes";
-  }
-
-  function resize(next: number) {
-    setShare(next);
-    try {
-      localStorage.setItem(KEY, String(next));
-    } catch {
-      // The width then only lasts until the page is loaded again.
-    }
   }
 
   return (
@@ -126,7 +131,7 @@ export function Workspace({ campaign, start, onClose }: Props) {
 }
 
 /** Drag it, use the arrow keys, or double-click for two equal halves. */
-function Divider({ share, onChange }: { share: number; onChange: (share: number) => void }) {
+export function Divider({ share, onChange }: { share: number; onChange: (share: number) => void }) {
   function drag(event: PointerEvent<HTMLDivElement>) {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const { left, width } = event.currentTarget.parentElement!.getBoundingClientRect();

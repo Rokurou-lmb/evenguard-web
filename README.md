@@ -26,9 +26,15 @@ Whoever creates a campaign is its DM, and invites players with one-time links.
 
 The server checks this on every request. A player can still read the names of hidden NPCs where the session notes mention them.
 
+## What players see
+
+A player gets three parts in a campaign: **Character**, **Party** and **Notes**. Someone who plays in only one campaign starts right at their character. On a phone, tap the tabs at the bottom or swipe. On a wide screen, **Character and notes** shows both side by side.
+
+**My characters** on the sheet leads to the player's other characters and to a new one. **All campaigns and settings** leads to the start page, with the themes and signing out.
+
 ## Character register
 
-The campaign page lists the party and the NPCs. The DM adds NPCs there, and each has the same sheet as a player's character. A character that no player plays is an NPC. To make a character for a player, the DM adds it and chooses who plays it.
+The DM's campaign page and the players' **Party** list the party and the NPCs. The DM adds NPCs there, and each has the same sheet as a player's character. A character that no player plays is an NPC. To make a character for a player, the DM adds it and chooses who plays it.
 
 An NPC stays hidden from the players until the DM presses **Reveal**. Then they see its name, its main picture and the text under **Character register** on its sheet, but never the sheet itself. **Hide** takes it back.
 
@@ -58,7 +64,7 @@ A new session gets a file name from its number and title, such as `003-the-drown
 
 ## Sheet and notes together
 
-**Show notes** on a sheet opens the newest session next to it, and the notes have a button or a list to show a character. A character link in the notes does the same. Drag the divider to change the widths, or double-click it for equal halves. On a small screen, swipe or tap the tabs to switch between the two.
+**Show notes** on a sheet opens the newest session next to it, and the notes have a button or a list to show a character. A character link in the notes does the same. Drag the divider to change the widths, or double-click it for equal halves. On a small screen, swipe or tap the tabs to switch.
 
 ## Themes
 
@@ -156,7 +162,7 @@ All requests except `GET /api/me`, signing in or out, and the two for links need
 | `POST /api/campaigns/:campaign/invites` | Creates an invite |
 | `POST /api/campaigns/:campaign/members/:username/reset` | Creates a link for a new password |
 | `DELETE /api/campaigns/:campaign/members/:username` | Removes a player |
-| `GET /api/campaigns` | Lists the campaigns |
+| `GET /api/campaigns` | Lists the campaigns. Players get only the name, not the other fields. |
 | `POST /api/campaigns` | Creates one from `{ id, name }` |
 | `GET /api/campaigns/:campaign/:kind` | Lists the `characters`, `sessions` or `dm-notes` with their fields |
 | `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |

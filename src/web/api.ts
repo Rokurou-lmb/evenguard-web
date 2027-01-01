@@ -68,6 +68,9 @@ export async function changeCharacter(campaign: string, id: string, change: (fie
   await api.saveFile(campaign, "characters", id, { fields: change(fields), body, version });
 }
 
+export const createCharacter = (campaign: string, id: string, name: string) =>
+  api.saveFile(campaign, "characters", id, { fields: { name }, body: "", version: null });
+
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 
 /** Turns a name such as "Éowyn of Rohan" into a file name such as "eowyn-of-rohan". */

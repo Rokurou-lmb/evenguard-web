@@ -44,11 +44,13 @@ interface SheetProps {
   onReady: (autosave: Autosave | null) => void;
   /** Opens the notes next to the sheet. Left out when they are already there. */
   onShowNotes?: () => void;
+  /** What the button that closes the sheet says. */
+  closeLabel?: string;
   onClose: () => void;
 }
 
 /** Loads a character and keeps it saved while it is open. */
-export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, onClose }: SheetProps) {
+export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, closeLabel, onClose }: SheetProps) {
   const [autosave, setAutosave] = useState<Autosave | null>(null);
   const [error, setError] = useState("");
   const ready = useRef(onReady);
@@ -93,16 +95,16 @@ export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, onClo
     };
   }, [campaign, id]);
 
-  if (autosave) return <LoadedSheet campaign={campaign} id={id} isDm={isDm} autosave={autosave} onShowNotes={onShowNotes} onClose={onClose} />;
+  if (autosave) return <LoadedSheet campaign={campaign} id={id} isDm={isDm} autosave={autosave} onShowNotes={onShowNotes} closeLabel={closeLabel} onClose={onClose} />;
   return (
     <main>
-      <button onClick={onClose}>Back</button>
+      <button onClick={onClose}>{closeLabel ?? "Back"}</button>
       {error ? <p role="alert" className="error">{error}</p> : <p role="status">Loading…</p>}
     </main>
   );
 }
 
-function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, onClose }: Omit<SheetProps, "onReady"> & { autosave: Autosave }) {
+function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, closeLabel, onClose }: Omit<SheetProps, "onReady"> & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const set: SetField = (path, value) => autosave.edit({ fields: setIn(autosave.getState().draft.fields, path, value) });
 
@@ -121,7 +123,7 @@ function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, onClose }: Omi
       <header className="banner">
         <div className="wide">
           <div className="topline">
-            <button type="button" onClick={close}>{onShowNotes ? "Back" : "Close sheet"}</button>
+            <button type="button" onClick={close}>{closeLabel ?? (onShowNotes ? "Back" : "Close sheet")}</button>
             {onShowNotes && <button type="button" onClick={onShowNotes}>Show notes</button>}
             <span role="status">{STATUS[state.status]}</span>
           </div>
