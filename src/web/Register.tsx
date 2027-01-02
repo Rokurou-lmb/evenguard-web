@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { RegisterEntry } from "../shared/types.js";
-import { api, changeCharacter, messageOf, pictureUrl, toId } from "./api.js";
+import { api, changeCharacter, createCharacter, messageOf, toId } from "./api.js";
 import { Owner } from "./Members.js";
 import { matching } from "./mentions.js";
 import { Picture } from "./Pictures.js";
@@ -10,6 +10,8 @@ interface Props {
   campaign: string;
   isDm: boolean;
   usernames: string[];
+  /** Reads the list again whenever this changes. */
+  visit?: number;
   onOpen: (id: string) => void;
 }
 
@@ -17,7 +19,7 @@ interface Props {
 const MANY = 8;
 
 /** Everyone in the campaign: the party, and the NPCs that the person looking may know about. */
-export function Register({ campaign, isDm, usernames, onOpen }: Props) {
+export function Register({ campaign, isDm, usernames, visit, onOpen }: Props) {
   const [entries, setEntries] = useState<RegisterEntry[] | null>(null);
   const [search, setSearch] = useState("");
   const [error, setError] = useState("");
@@ -30,9 +32,8 @@ export function Register({ campaign, isDm, usernames, onOpen }: Props) {
       },
       (problem) => setError(messageOf(problem)),
     );
-  useEffect(() => void refresh(), [campaign]);
+  useEffect(() => void refresh(), [campaign, visit]);
 
-  const create = (id: string, name: string) => api.saveFile(campaign, "characters", id, { fields: { name }, body: "", version: null });
 
   async function reveal({ id }: RegisterEntry, revealed: boolean) {
     try {
@@ -81,12 +82,11 @@ export function Register({ campaign, isDm, usernames, onOpen }: Props) {
       )}
       <h4>The party</h4>
       {listOf(false, "Nobody here yet.")}
-      {!isDm && <AddForm label="New character" create={create} onAdded={refresh} />}
       <h4>NPCs</h4>
       {listOf(true, isDm ? "No NPCs yet." : "You don't know any NPCs yet.")}
       {isDm && (
         <>
-          <AddForm label="New NPC" create={create} onAdded={refresh} />
+          <AddForm label="New NPC" create={(id, name) => createCharacter(campaign, id, name)} onAdded={refresh} />
           <p className="quiet">Players don't see an NPC until you reveal it, and never its sheet. To make a character for a player, add it here and choose who plays it.</p>
         </>
       )}
@@ -98,7 +98,7 @@ export function Register({ campaign, isDm, usernames, onOpen }: Props) {
 function Description({ campaign, entry: { id, name, portrait, about, error }, children }: { campaign: string; entry: RegisterEntry; children: ReactNode }) {
   return (
     <div className="description">
-      {portrait && <Picture src={pictureUrl(campaign, "characters", id, portrait)} alt={name} />}
+      {portrait && <Picture src={api.pictureUrl(campaign, "characters", id, portrait)} alt={name} />}
       <div>
         {children}
         {about && <p>{about}</p>}
@@ -129,17 +129,19 @@ interface AddProps {
   label: string;
   create: (id: string, name: string) => Promise<unknown>;
   onAdded: () => Promise<unknown>;
+  /** Allows names that make no file name, such as one in another script. */
+  anyName?: boolean;
 }
 
 /** Creates something from a name. Its file name comes from the same name. */
-export function AddForm({ label, create, onAdded }: AddProps) {
+export function AddForm({ label, create, onAdded, anyName }: AddProps) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const id = toId(name);
-    if (!id) return setError("Use at least one letter from a to z or a number in the name.");
+    if (anyName ? !name.trim() : !id) return setError(anyName ? "Enter a name first." : "Use at least one letter from a to z or a number in the name.");
     try {
       await create(id, name.trim());
       setName("");

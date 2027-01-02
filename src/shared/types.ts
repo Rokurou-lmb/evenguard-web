@@ -4,6 +4,12 @@ export type Fields = Record<string, unknown>;
 export const KINDS = ["characters", "sessions", "dm-notes"] as const;
 export type Kind = (typeof KINDS)[number];
 
+const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const MAX_ID_LENGTH = 80;
+
+/** Whether a text can be the name of a file or folder. */
+export const isId = (id: string) => id.length <= MAX_ID_LENGTH && ID.test(id);
+
 export interface Entry {
   id: string;
   /** The "name" or "title" field, or the id when there is neither. */
@@ -32,6 +38,15 @@ export interface SaveRequest {
 /** The file name of an uploaded picture. The server makes it from the content. */
 const PICTURE = /^[0-9a-f]{32}\.(?:jpg|png|webp|gif)$/;
 export const isPicture = (value: unknown): value is string => typeof value === "string" && PICTURE.test(value);
+
+/** Goes by the content, because a browser only guesses the type from the file name. */
+export function pictureType(content: Uint8Array): "jpg" | "png" | "gif" | "webp" | null {
+  const text = String.fromCharCode(...content.subarray(0, 12));
+  if (text.startsWith("\xff\xd8\xff")) return "jpg";
+  if (text.startsWith("\x89PNG\r\n\x1a\n")) return "png";
+  if (text.startsWith("GIF87a") || text.startsWith("GIF89a")) return "gif";
+  return text.startsWith("RIFF") && text.startsWith("WEBP", 8) ? "webp" : null;
+}
 
 export const PICTURE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 export const MAX_PICTURE_MB = 10;

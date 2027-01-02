@@ -5,4 +5,5 @@
 !tsconfig.json
 !tsconfig.server.json
 !vite.config.ts
+!vite.player.config.ts
 !src

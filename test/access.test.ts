@@ -93,6 +93,12 @@ test("everyone writes the session notes, and only the DM has DM notes", async ()
   expect((await pip.inject({ method: "DELETE", url: `${demo}/members/quinn` })).statusCode).toBe(403);
 });
 
+test("players get only the name of a campaign, not the rest of campaign.md", async () => {
+  await writeFile(path.join(base, "data/demo/campaign.md"), "---\nname: Demo\ndm: dana\nplayers: [pip]\nvillain: the ferryman\n---\n");
+  expect((await pip.inject("/api/campaigns")).json()).toEqual([{ id: "demo", name: "Demo", fields: {}, role: "player" }]);
+  expect((await dana.inject("/api/campaigns")).json()[0].fields.villain).toBe("the ferryman");
+});
+
 test("a campaign stays hidden from people outside it", async () => {
   await post(pip, "/api/campaigns", { id: "other", name: "Other" });
   expect(await ids(dana, "/api/campaigns")).toEqual(["demo"]);

@@ -6,7 +6,9 @@ You can create campaigns, fill in character sheets, and write session notes in M
 
 To run it for your table, follow [Set up Evenguard for your table](docs/setup.md).
 
-To try it on a phone without a server, install the [Android test app](docs/android.md).
+Players who want only their characters can use the [player app](#player-app), which needs no server.
+
+To try all of it on a phone without a server, install the [Android test app](docs/android.md).
 
 ## Who can do what
 
@@ -26,9 +28,25 @@ Whoever creates a campaign is its DM, and invites players with one-time links.
 
 The server checks this on every request. A player can still read the names of hidden NPCs where the session notes mention them.
 
+## Player app
+
+The player app is a list of characters, each with its sheet and its own session notes. It runs in the browser without a server, and works offline once it has been opened.
+
+Open <https://rokurou-lmb.github.io/evenguard-web/> and choose *Install* or *Add to Home Screen* in the browser's menu. On an iPhone, do that before you create a character, because the installed app keeps its own data. Your own server has the same app at `/player/`.
+
+Everything stays on the device, in the browser's database. GitHub only delivers the app and never gets a character. **Save a copy** puts a character with its notes and pictures into a ZIP file of Markdown files, in the same folders as on the server. **Open a saved copy** adds such a file, or a single character's `.md` file, as a new character. Clearing the browser's data deletes the characters, so save copies.
+
+The app cannot join a campaign on a server yet.
+
+## What players see in a campaign
+
+A player gets three parts in a campaign: **Character**, **Party** and **Notes**. Someone who plays in only one campaign starts right at their character. On a phone, tap the tabs at the bottom or swipe. On a wide screen, **Character and notes** shows both side by side.
+
+**My characters** on the sheet leads to the player's other characters and to a new one. **All campaigns and settings** leads to the start page, with the themes and signing out.
+
 ## Character register
 
-The campaign page lists the party and the NPCs. The DM adds NPCs there, and each has the same sheet as a player's character. A character that no player plays is an NPC. To make a character for a player, the DM adds it and chooses who plays it.
+The DM's campaign page and the players' **Party** list the party and the NPCs. The DM adds NPCs there, and each has the same sheet as a player's character. A character that no player plays is an NPC. To make a character for a player, the DM adds it and chooses who plays it.
 
 An NPC stays hidden from the players until the DM presses **Reveal**. Then they see its name, its main picture and the text under **Character register** on its sheet, but never the sheet itself. **Hide** takes it back.
 
@@ -58,7 +76,7 @@ A new session gets a file name from its number and title, such as `003-the-drown
 
 ## Sheet and notes together
 
-**Show notes** on a sheet opens the newest session next to it, and the notes have a button or a list to show a character. A character link in the notes does the same. Drag the divider to change the widths, or double-click it for equal halves. On a small screen, swipe or tap the tabs to switch between the two.
+**Show notes** on a sheet opens the newest session next to it, and the notes have a button or a list to show a character. A character link in the notes does the same. Drag the divider to change the widths, or double-click it for equal halves. On a small screen, swipe or tap the tabs to switch.
 
 ## Themes
 
@@ -130,6 +148,7 @@ File and folder names use lowercase letters, numbers and single dashes. The app 
 ## Work on the code
 
 ```sh
+npm run dev:player # the player app alone
 npm run dev        # server on port 3000, page with live reload on http://localhost:5173
 npm test
 npm run typecheck
@@ -137,7 +156,10 @@ npm run typecheck
 
 - `src/server` is the Fastify server. `app.ts` has the routes and the access check, `storage.ts` keeps the campaigns, and `accounts.ts` keeps the accounts.
 - `src/web` is the React page.
-- `src/shared` has the types that both use.
+- `src/player` is the player app. It uses the sheet and the notes from `src/web`, and `files.ts` answers their requests from the browser's database instead of the server.
+- `src/shared` has what all of them use: the types, the rules and the Markdown format.
+
+A change on `main` puts the player app on GitHub Pages. In the repository's settings, *Pages* needs *GitHub Actions* as its source.
 
 To release a version, set it in `package.json` and `compose.yaml`, then publish a GitHub release with a tag such as `v0.1.0`. That builds the Docker image and publishes it, and adds the Android test app to the release.
 
@@ -156,7 +178,7 @@ All requests except `GET /api/me`, signing in or out, and the two for links need
 | `POST /api/campaigns/:campaign/invites` | Creates an invite |
 | `POST /api/campaigns/:campaign/members/:username/reset` | Creates a link for a new password |
 | `DELETE /api/campaigns/:campaign/members/:username` | Removes a player |
-| `GET /api/campaigns` | Lists the campaigns |
+| `GET /api/campaigns` | Lists the campaigns. Players get only the name, not the other fields. |
 | `POST /api/campaigns` | Creates one from `{ id, name }` |
 | `GET /api/campaigns/:campaign/:kind` | Lists the `characters`, `sessions` or `dm-notes` with their fields |
 | `GET /api/campaigns/:campaign/:kind?q=text` | Lists only the ones that contain the text |

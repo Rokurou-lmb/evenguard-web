@@ -2,7 +2,7 @@ import { createContext, useContext, useState } from "react";
 import Markdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import type { RegisterEntry } from "../shared/types.js";
-import { pictureUrl } from "./api.js";
+import { api } from "./api.js";
 import { pictureAt, readCaption, type Size, SIZES } from "./embeds.js";
 import { splitMentions } from "./mentions.js";
 import { Picture } from "./Pictures.js";
@@ -81,7 +81,7 @@ const components: Components = {
     if (!picture) return <img src={src} alt={caption} />;
     return (
       <figure className={`embed ${size}`}>
-        <Picture src={pictureUrl(campaign, picture.kind, picture.id, picture.file)} alt={caption || "Picture"} />
+        <Picture src={api.pictureUrl(campaign, picture.kind, picture.id, picture.file)} alt={caption || "Picture"} />
         {caption && <figcaption>{caption}</figcaption>}
         {start !== undefined && end !== undefined && (
           <select aria-label="Picture size" value={size} onChange={({ target }) => onResize(start, end, target.value as Size)}>

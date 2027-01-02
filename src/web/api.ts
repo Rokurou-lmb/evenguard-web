@@ -32,9 +32,7 @@ const filePath = (campaign: string, kind: Kind, id: string) =>
 const memberPath = (campaign: string, username: string) =>
   `${campaignPath(campaign)}/members/${encodeURIComponent(username)}`;
 
-export const pictureUrl = (campaign: string, kind: Kind, id: string, file: string) => `/api${filePath(campaign, kind, id)}/pictures/${file}`;
-
-export const api = {
+const server = {
   me: () => call<Me>("/me"),
   setTheme: (theme: Theme | null) => call("/me/theme", "PUT", { theme }),
   signIn: (username: string, password: string) => call("/sign-in", "POST", { username, password }),
@@ -60,13 +58,28 @@ export const api = {
     call<{ file: string }>(`${filePath(campaign, kind, id)}/pictures`, "POST", picture),
   removePicture: (campaign: string, kind: Kind, id: string, file: string) =>
     call(`${filePath(campaign, kind, id)}/pictures/${file}`, "DELETE"),
+  pictureUrl: (campaign: string, kind: Kind, id: string, file: string) => `/api${filePath(campaign, kind, id)}/pictures/${file}`,
 };
+
+export type Api = typeof server;
+/** What the sheet and the notes need. The player app keeps these files on the device instead. */
+export type Files = Pick<Api, "listFiles" | "readFile" | "saveFile" | "listRegister" | "addPicture" | "removePicture" | "pictureUrl">;
+
+export let api: Api = server;
+
+/** Keeps files somewhere else than on the server. */
+export function keepFilesIn(files: Files): void {
+  api = { ...server, ...files };
+}
 
 /** Changes fields of a character and leaves the rest of its file as it is. */
 export async function changeCharacter(campaign: string, id: string, change: (fields: Fields) => Fields): Promise<void> {
   const { fields, body, version } = await api.readFile(campaign, "characters", id);
   await api.saveFile(campaign, "characters", id, { fields: change(fields), body, version });
 }
+
+export const createCharacter = (campaign: string, id: string, name: string) =>
+  api.saveFile(campaign, "characters", id, { fields: { name }, body: "", version: null });
 
 export const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error));
 

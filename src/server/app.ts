@@ -78,7 +78,7 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
     addMembers(routes, storage, accounts);
   });
 
-  if (webDir && existsSync(webDir)) await app.register(fastifyStatic, { root: webDir });
+  if (webDir && existsSync(webDir)) await app.register(fastifyStatic, { root: webDir, redirect: true });
 
   return app;
 }
@@ -180,7 +180,9 @@ function addCampaigns(app: FastifyInstance, storage: Storage): void {
   app.get("/api/campaigns", async ({ username }): Promise<Campaign[]> =>
     (await storage.listCampaigns()).flatMap((campaign) => {
       const role = roleIn(campaign.fields, username);
-      return role ? [{ ...campaign, role }] : [];
+      if (role === null) return [];
+      // campaign.md can hold more than players may know, so they get only its name.
+      return [role === "dm" ? { ...campaign, role } : { id: campaign.id, name: campaign.name, fields: {}, role }];
     }),
   );
 

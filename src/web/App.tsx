@@ -1,7 +1,8 @@
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { Campaign, Entry, Theme } from "../shared/types.js";
 import { api, messageOf } from "./api.js";
 import { Players } from "./Members.js";
+import { PlayerView } from "./PlayerView.js";
 import { AddForm, Register } from "./Register.js";
 import { LinkPage, SignInPage, useLinkToken } from "./SignIn.js";
 import { showTheme, ThemePicker } from "./theme.js";
@@ -77,10 +78,21 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
   const [members, setMembers] = useState<string[]>([]);
+  const started = useRef(false);
+
+  /** Someone who only plays in one campaign starts right in it. */
+  async function load() {
+    const found = await api.listCampaigns();
+    const [only] = found;
+    if (!started.current && found.length === 1 && only?.role === "player") setCampaign(only);
+    started.current = true;
+    return found;
+  }
+
+  if (campaign?.role === "player") return <PlayerView key={campaign.id} campaign={campaign} onClose={() => setCampaign(null)} />;
 
   if (campaign !== null && open !== null) return <Workspace campaign={campaign} start={open} onClose={() => setOpen(null)} />;
 
-  const isDm = campaign?.role === "dm";
   return (
     <main>
       <h1>Evenguard</h1>
@@ -90,7 +102,7 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
           key="campaigns"
           title="Campaigns"
           add="New campaign"
-          load={api.listCampaigns}
+          load={load}
           create={(id, name) => api.createCampaign(id, name)}
           onOpen={setCampaign}
           extra={({ role }) => <span className="quiet"> {role === "dm" ? "You are the DM" : "You are a player"}</span>}
@@ -101,20 +113,16 @@ function Campaigns({ username, account }: { username: string; account: ReactNode
           <h2>{campaign.name}</h2>
           <Register
             campaign={campaign.id}
-            isDm={isDm}
+            isDm
             usernames={[username, ...members]}
             onOpen={(id) => setOpen({ character: id, notes: null })}
           />
           <h3>Sessions</h3>
           <button onClick={() => setOpen({ character: null, notes: "sessions" })}>Open session notes</button>
-          {isDm && (
-            <>
-              <h3>DM notes</h3>
-              <p className="quiet">Only you can see these.</p>
-              <button onClick={() => setOpen({ character: null, notes: "dm-notes" })}>Open DM notes</button>
-              <Players campaign={campaign.id} onChange={setMembers} />
-            </>
-          )}
+          <h3>DM notes</h3>
+          <p className="quiet">Only you can see these.</p>
+          <button onClick={() => setOpen({ character: null, notes: "dm-notes" })}>Open DM notes</button>
+          <Players campaign={campaign.id} onChange={setMembers} />
         </>
       )}
     </main>

@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { formatMarkdown, MarkdownFormatError, parseMarkdown } from "../src/server/markdown.js";
+import { formatMarkdown, MarkdownFormatError, parseMarkdown } from "../src/shared/markdown.js";
 
 test.each([
   ["", {}],
