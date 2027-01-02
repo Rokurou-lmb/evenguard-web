@@ -78,7 +78,7 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
     addMembers(routes, storage, accounts);
   });
 
-  if (webDir && existsSync(webDir)) await app.register(fastifyStatic, { root: webDir });
+  if (webDir && existsSync(webDir)) await app.register(fastifyStatic, { root: webDir, redirect: true });
 
   return app;
 }

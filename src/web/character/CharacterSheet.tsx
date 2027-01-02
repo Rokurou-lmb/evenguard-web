@@ -44,13 +44,15 @@ interface SheetProps {
   onReady: (autosave: Autosave | null) => void;
   /** Opens the notes next to the sheet. Left out when they are already there. */
   onShowNotes?: () => void;
+  /** True for a character that belongs to no campaign. */
+  alone?: boolean;
   /** What the button that closes the sheet says. */
   closeLabel?: string;
   onClose: () => void;
 }
 
 /** Loads a character and keeps it saved while it is open. */
-export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, closeLabel, onClose }: SheetProps) {
+export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, alone, closeLabel, onClose }: SheetProps) {
   const [autosave, setAutosave] = useState<Autosave | null>(null);
   const [error, setError] = useState("");
   const ready = useRef(onReady);
@@ -95,7 +97,7 @@ export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, close
     };
   }, [campaign, id]);
 
-  if (autosave) return <LoadedSheet campaign={campaign} id={id} isDm={isDm} autosave={autosave} onShowNotes={onShowNotes} closeLabel={closeLabel} onClose={onClose} />;
+  if (autosave) return <LoadedSheet campaign={campaign} id={id} isDm={isDm} autosave={autosave} onShowNotes={onShowNotes} alone={alone} closeLabel={closeLabel} onClose={onClose} />;
   return (
     <main>
       <button onClick={onClose}>{closeLabel ?? "Back"}</button>
@@ -104,7 +106,7 @@ export function CharacterSheet({ campaign, id, isDm, onReady, onShowNotes, close
   );
 }
 
-function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, closeLabel, onClose }: Omit<SheetProps, "onReady"> & { autosave: Autosave }) {
+function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, alone, closeLabel, onClose }: Omit<SheetProps, "onReady"> & { autosave: Autosave }) {
   const state = useSyncExternalStore(autosave.subscribe, autosave.getState);
   const set: SetField = (path, value) => autosave.edit({ fields: setIn(autosave.getState().draft.fields, path, value) });
 
@@ -187,15 +189,15 @@ function LoadedSheet({ campaign, id, isDm, autosave, onShowNotes, closeLabel, on
           <div className="main">
             <Abilities {...part} />
             <Details {...part} />
-            <Panel title="Character register">
+            {!alone && <Panel title="Character register">
               <label className="field">
                 What everyone in the campaign can read
                 <textarea rows={3} value={c.about} onChange={(event) => set(["about"], event.target.value || undefined)} />
               </label>
               {isDm && <p className="quiet">Players see this text for an NPC only after you reveal it on the campaign page.</p>}
-            </Panel>
+            </Panel>}
             <Panel title="Pictures">
-              <Gallery {...pictures} />
+              <Gallery {...pictures} alone={alone} />
             </Panel>
             <Texts key={state.revision} body={state.draft.body} onChange={(body) => autosave.edit({ body })} />
           </div>

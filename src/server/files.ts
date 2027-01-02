@@ -1,8 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { lstat, open, readFile, rename, rm } from "node:fs/promises";
 import path from "node:path";
-import type { SaveRequest, StoredFile } from "../shared/types.js";
-import { formatMarkdown, MarkdownFormatError, parseMarkdown } from "./markdown.js";
+import { isId, type SaveRequest, type StoredFile } from "../shared/types.js";
+import { formatMarkdown, MarkdownFormatError, parseMarkdown } from "../shared/markdown.js";
 
 export class StorageError extends Error {
   constructor(
@@ -12,9 +12,6 @@ export class StorageError extends Error {
     super(message);
   }
 }
-
-const ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
-const MAX_ID_LENGTH = 80;
 
 /** Reads and writes single Markdown files safely. The caller decides which path is allowed. */
 export class MarkdownFiles {
@@ -86,10 +83,6 @@ export async function replaceFile(file: string, content: string | Uint8Array, mo
     await rm(temporary, { force: true });
     throw error;
   }
-}
-
-export function isId(id: string): boolean {
-  return id.length <= MAX_ID_LENGTH && ID.test(id);
 }
 
 export function checkId(id: string): void {

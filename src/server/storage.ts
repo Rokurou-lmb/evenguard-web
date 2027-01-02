@@ -2,8 +2,8 @@ import { createHash } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, realpath, rm } from "node:fs/promises";
 import path from "node:path";
 import type { Entry, Fields, Kind, Role, SaveRequest, StoredFile } from "../shared/types.js";
-import { isPicture, KINDS } from "../shared/types.js";
-import { checkId, hasCode, isId, MarkdownFiles, replaceFile, StorageError } from "./files.js";
+import { isId, isPicture, KINDS, pictureType } from "../shared/types.js";
+import { checkId, hasCode, MarkdownFiles, replaceFile, StorageError } from "./files.js";
 
 /**
  * Reads and writes the Markdown files:
@@ -200,15 +200,6 @@ export class Storage extends MarkdownFiles {
       throw error;
     }
   }
-}
-
-/** Goes by the content, because a browser only guesses the type from the file name. */
-function pictureType(content: Buffer): string | null {
-  const starts = (text: string, at = 0) => content.toString("latin1", at, at + text.length) === text;
-  if (starts("\xff\xd8\xff")) return "jpg";
-  if (starts("\x89PNG\r\n\x1a\n")) return "png";
-  if (starts("GIF87a") || starts("GIF89a")) return "gif";
-  return starts("RIFF") && starts("WEBP", 8) ? "webp" : null;
 }
 
 /** What someone is in a campaign, going by its campaign.md, or null for someone who is not in it. */

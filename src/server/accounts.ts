@@ -1,8 +1,8 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import path from "node:path";
-import { type Fields, isTheme, type Link, type LinkInfo, MIN_PASSWORD_LENGTH, type Theme } from "../shared/types.js";
-import { hasCode, isId, MarkdownFiles, StorageError } from "./files.js";
+import { type Fields, isId, isTheme, type Link, type LinkInfo, MIN_PASSWORD_LENGTH, type Theme } from "../shared/types.js";
+import { hasCode, MarkdownFiles, StorageError } from "./files.js";
 import { nameIn } from "./storage.js";
 
 const DAY = 24 * 60 * 60 * 1000;

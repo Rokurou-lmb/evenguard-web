@@ -6,7 +6,9 @@ You can create campaigns, fill in character sheets, and write session notes in M
 
 To run it for your table, follow [Set up Evenguard for your table](docs/setup.md).
 
-To try it on a phone without a server, install the [Android test app](docs/android.md).
+Players who want only their characters can use the [player app](#player-app), which needs no server.
+
+To try all of it on a phone without a server, install the [Android test app](docs/android.md).
 
 ## Who can do what
 
@@ -26,7 +28,17 @@ Whoever creates a campaign is its DM, and invites players with one-time links.
 
 The server checks this on every request. A player can still read the names of hidden NPCs where the session notes mention them.
 
-## What players see
+## Player app
+
+The player app is a list of characters, each with its sheet and its own session notes. It runs in the browser without a server, and works offline once it has been opened.
+
+Open <https://rokurou-lmb.github.io/evenguard-web/> and choose *Install* or *Add to Home Screen* in the browser's menu. On an iPhone, do that before you create a character, because the installed app keeps its own data. Your own server has the same app at `/player/`.
+
+Everything stays on the device, in the browser's database. GitHub only delivers the app and never gets a character. **Save a copy** puts a character with its notes and pictures into a ZIP file of Markdown files, in the same folders as on the server. **Open a saved copy** adds such a file, or a single character's `.md` file, as a new character. Clearing the browser's data deletes the characters, so save copies.
+
+The app cannot join a campaign on a server yet.
+
+## What players see in a campaign
 
 A player gets three parts in a campaign: **Character**, **Party** and **Notes**. Someone who plays in only one campaign starts right at their character. On a phone, tap the tabs at the bottom or swipe. On a wide screen, **Character and notes** shows both side by side.
 
@@ -136,6 +148,7 @@ File and folder names use lowercase letters, numbers and single dashes. The app 
 ## Work on the code
 
 ```sh
+npm run dev:player # the player app alone
 npm run dev        # server on port 3000, page with live reload on http://localhost:5173
 npm test
 npm run typecheck
@@ -143,7 +156,10 @@ npm run typecheck
 
 - `src/server` is the Fastify server. `app.ts` has the routes and the access check, `storage.ts` keeps the campaigns, and `accounts.ts` keeps the accounts.
 - `src/web` is the React page.
-- `src/shared` has the types that both use.
+- `src/player` is the player app. It uses the sheet and the notes from `src/web`, and `files.ts` answers their requests from the browser's database instead of the server.
+- `src/shared` has what all of them use: the types, the rules and the Markdown format.
+
+A change on `main` puts the player app on GitHub Pages. In the repository's settings, *Pages* needs *GitHub Actions* as its source.
 
 To release a version, set it in `package.json` and `compose.yaml`, then publish a GitHub release with a tag such as `v0.1.0`. That builds the Docker image and publishes it, and adds the Android test app to the release.
 

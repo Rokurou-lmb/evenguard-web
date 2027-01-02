@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { Character } from "../../shared/rules.js";
 import type { Fields } from "../../shared/types.js";
-import { api, messageOf, pictureUrl } from "../api.js";
+import { api, messageOf } from "../api.js";
 import type { Autosave } from "../autosave.js";
 import { Picture, Upload } from "../Pictures.js";
 import { shrink } from "../shrink.js";
@@ -29,7 +29,7 @@ export function Portrait(props: Props) {
   const { campaign, id, c } = props;
   const [error, setError] = useState("");
   if (c.portrait) {
-    return <Picture className="portrait" src={pictureUrl(campaign, "characters", id, c.portrait)} alt={c.name || "Main picture"} />;
+    return <Picture className="portrait" src={api.pictureUrl(campaign, "characters", id, c.portrait)} alt={c.name || "Main picture"} />;
   }
   return (
     <div>
@@ -39,7 +39,7 @@ export function Portrait(props: Props) {
   );
 }
 
-export function Gallery(props: Props) {
+export function Gallery({ alone, ...props }: Props & { alone?: boolean }) {
   const { campaign, id, c, autosave } = props;
   const [error, setError] = useState("");
   /** The picture whose removal is not confirmed yet. */
@@ -59,12 +59,12 @@ export function Gallery(props: Props) {
 
   return (
     <>
-      <p className="quiet">Everyone in the campaign sees the main picture of a player's character, and of an NPC once the DM reveals it. The others are only for the player and the DM.</p>
+      {!alone && <p className="quiet">Everyone in the campaign sees the main picture of a player's character, and of an NPC once the DM reveals it. The others are only for the player and the DM.</p>}
       {c.pictures.length > 0 && (
         <ul className="gallery">
           {c.pictures.map(({ file, caption }, index) => (
             <li key={file}>
-              <Picture src={pictureUrl(campaign, "characters", id, file)} alt={caption || `Picture ${index + 1}`} />
+              <Picture src={api.pictureUrl(campaign, "characters", id, file)} alt={caption || `Picture ${index + 1}`} />
               <input
                 aria-label={`Caption of picture ${index + 1}`}
                 placeholder="Caption"

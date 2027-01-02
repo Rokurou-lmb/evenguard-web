@@ -1,4 +1,4 @@
-import { isEqual } from "./equal.js";
+import { isEqual } from "../shared/equal.js";
 import type { Fields, SaveRequest, StoredFile } from "../shared/types.js";
 
 export interface Draft {

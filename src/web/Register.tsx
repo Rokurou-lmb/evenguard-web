@@ -1,7 +1,7 @@
 import { type FormEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { RegisterEntry } from "../shared/types.js";
-import { api, changeCharacter, createCharacter, messageOf, pictureUrl, toId } from "./api.js";
+import { api, changeCharacter, createCharacter, messageOf, toId } from "./api.js";
 import { Owner } from "./Members.js";
 import { matching } from "./mentions.js";
 import { Picture } from "./Pictures.js";
@@ -98,7 +98,7 @@ export function Register({ campaign, isDm, usernames, visit, onOpen }: Props) {
 function Description({ campaign, entry: { id, name, portrait, about, error }, children }: { campaign: string; entry: RegisterEntry; children: ReactNode }) {
   return (
     <div className="description">
-      {portrait && <Picture src={pictureUrl(campaign, "characters", id, portrait)} alt={name} />}
+      {portrait && <Picture src={api.pictureUrl(campaign, "characters", id, portrait)} alt={name} />}
       <div>
         {children}
         {about && <p>{about}</p>}
@@ -129,17 +129,19 @@ interface AddProps {
   label: string;
   create: (id: string, name: string) => Promise<unknown>;
   onAdded: () => Promise<unknown>;
+  /** Allows names that make no file name, such as one in another script. */
+  anyName?: boolean;
 }
 
 /** Creates something from a name. Its file name comes from the same name. */
-export function AddForm({ label, create, onAdded }: AddProps) {
+export function AddForm({ label, create, onAdded, anyName }: AddProps) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
 
   async function submit(event: FormEvent) {
     event.preventDefault();
     const id = toId(name);
-    if (!id) return setError("Use at least one letter from a to z or a number in the name.");
+    if (anyName ? !name.trim() : !id) return setError(anyName ? "Enter a name first." : "Use at least one letter from a to z or a number in the name.");
     try {
       await create(id, name.trim());
       setName("");

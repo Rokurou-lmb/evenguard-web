@@ -638,15 +638,12 @@ body:has(.split, .player) {
 }
 
 @media (min-width: 56.01rem) {
-  .player .parts:not([data-show="beside"]) > .divider,
-  .player [data-show="beside"] > [data-part="party"],
-  .player [data-show="character"] > :not([data-part="character"]),
-  .player [data-show="party"] > :not([data-part="party"]),
-  .player [data-show="notes"] > :not([data-part="notes"]) {
+  .player .parts:not(.beside) > .divider,
+  .player [data-shown="false"] {
     display: none;
   }
 
-  .player [data-show="beside"] {
+  .player .parts.beside {
     grid-template-columns: minmax(0, var(--share)) 0.75rem minmax(0, 1fr);
   }
 }
@@ -657,7 +654,7 @@ body:has(.split, .player) {
   }
 
   .player .parts {
-    grid-template-columns: repeat(3, 100%);
+    grid: minmax(0, 1fr) / auto-flow 100%;
     overflow: auto hidden;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
@@ -680,4 +677,13 @@ body:has(.split, .player) {
   .player > nav .beside {
     display: none;
   }
+}
+
+.face {
+  flex: none;
+  width: 4rem;
+  aspect-ratio: 1;
+  object-fit: cover;
+  object-position: 50% 25%;
+  border-radius: 0.5rem;
 }

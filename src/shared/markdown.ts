@@ -1,6 +1,6 @@
-import { isDeepStrictEqual } from "node:util";
 import { type Document, isMap, isScalar, isSeq, parse, parseDocument, stringify } from "yaml";
-import type { Fields } from "../shared/types.js";
+import { isEqual } from "./equal.js";
+import type { Fields } from "./types.js";
 
 export class MarkdownFormatError extends Error {}
 
@@ -46,7 +46,7 @@ function updateYaml(current: string, fields: Fields): string | null {
     updateNode(document, document.contents, fields);
     const yaml = document.toString(YAML_OPTIONS);
     // Unusual YAML, such as shared anchors, can come out wrong. Then the fields are written afresh.
-    return isDeepStrictEqual(parse(yaml), fields) ? yaml : null;
+    return isEqual(parse(yaml), fields) ? yaml : null;
   } catch {
     return null;
   }
