@@ -1,8 +1,8 @@
 import { existsSync } from "node:fs";
 import fastifyStatic from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from "fastify";
-import type { Campaign, Entry, Kind, LinkInfo, Me, Members, RegisterEntry, Role, SaveRequest, StoredFile } from "../shared/types.js";
-import { isPicture, isTheme, KINDS, MAX_PICTURE_MB } from "../shared/types.js";
+import type { Campaign, Entry, Kind, LinkInfo, Me, Members, RegisterEntry, Role, SaveRequest, SignedIn, StoredFile } from "../shared/types.js";
+import { API_VERSION, isPicture, isTheme, KINDS, MAX_PICTURE_MB } from "../shared/types.js";
 import { type Accounts, SIGN_IN_DAYS } from "./accounts.js";
 import { StorageError } from "./files.js";
 import { nameIn, playersOf, roleIn, Storage } from "./storage.js";
@@ -13,6 +13,8 @@ interface Options {
   /** Folder with the built page. Left out in development, where Vite serves it. */
   webDir?: string;
   logger?: boolean;
+  /** Websites with the player app, which may send requests from there. They get no cookies. */
+  playerApps?: string[];
 }
 
 declare module "fastify" {
@@ -34,13 +36,17 @@ const fileParams = {
 
 const text = { type: "string", maxLength: 500 };
 const bodyOf = (required: string[], optional: string[] = []) => ({
-  body: { type: "object", required, properties: Object.fromEntries([...required, ...optional].map((name) => [name, text])) },
+  body: {
+    type: "object",
+    required,
+    properties: { ...Object.fromEntries([...required, ...optional].map((name) => [name, text])), wantsToken: { type: "boolean" } },
+  },
 });
 
 const COOKIE = "evenguard";
 const dmOnly = { config: { dmOnly: true } };
 
-export async function buildApp({ dataDir, accounts, webDir, logger = false }: Options): Promise<FastifyInstance> {
+export async function buildApp({ dataDir, accounts, webDir, logger = false, playerApps = [] }: Options): Promise<FastifyInstance> {
   // Wrong types are refused instead of converted.
   const app = Fastify({ logger, ajv: { customOptions: { coerceTypes: false } } });
   const storage = new Storage(dataDir);
@@ -49,6 +55,22 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
   app.addHook("onSend", async (request, reply) => {
     if (request.url.startsWith("/api/") && !reply.hasHeader("Cache-Control")) reply.header("Cache-Control", "no-store");
   });
+
+  app.addHook("onRequest", async (request, reply) => {
+    const { origin } = request.headers;
+    if (!request.url.startsWith("/api/")) return;
+    reply.header("Vary", "Origin");
+    if (origin && playerApps.includes(origin)) reply.header("Access-Control-Allow-Origin", origin);
+  });
+  // Browsers ask this before a request from another website.
+  app.options("/api/*", async (_, reply) =>
+    reply
+      .header("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE")
+      .header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+      .header("Access-Control-Max-Age", "600")
+      .code(204)
+      .send(),
+  );
 
   addSignIn(app, accounts, storage);
 
@@ -84,6 +106,8 @@ export async function buildApp({ dataDir, accounts, webDir, logger = false }: Op
 }
 
 function tokenOf(request: FastifyRequest): string | undefined {
+  const { authorization } = request.headers;
+  if (authorization?.startsWith("Bearer ")) return authorization.slice("Bearer ".length);
   const cookies = (request.headers.cookie ?? "").split(";").map((cookie) => cookie.trim());
   return cookies.find((cookie) => cookie.startsWith(`${COOKIE}=`))?.slice(COOKIE.length + 1);
 }
@@ -95,24 +119,29 @@ function setCookie(request: FastifyRequest, reply: FastifyReply, token: string |
   reply.header("Set-Cookie", `${COOKIE}=${token ?? ""}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure}`);
 }
 
+/** The player app is on another website, where a cookie of this server does not work. */
+function giveToken(request: FastifyRequest<{ Body: { wantsToken?: boolean } }>, reply: FastifyReply, token: string): SignedIn {
+  if (request.body.wantsToken) return { token };
+  setCookie(request, reply, token);
+  return {};
+}
+
 /** The routes that work without being signed in. */
 function addSignIn(app: FastifyInstance, accounts: Accounts, storage: Storage): void {
   app.get("/api/me", async (request): Promise<Me> => {
     const username = await accounts.whoIs(tokenOf(request));
     return {
+      apiVersion: API_VERSION,
       username,
       theme: username === null ? null : await accounts.themeOf(username),
       needsSetup: await accounts.isEmpty(),
     };
   });
 
-  app.post<{ Body: { username: string; password: string } }>(
+  app.post<{ Body: { username: string; password: string; wantsToken?: boolean } }>(
     "/api/sign-in",
     { schema: bodyOf(["username", "password"]) },
-    async (request, reply) => {
-      setCookie(request, reply, await accounts.signIn(request.body.username, request.body.password));
-      return {};
-    },
+    async (request, reply) => giveToken(request, reply, await accounts.signIn(request.body.username, request.body.password)),
   );
 
   app.post("/api/sign-out", async (request, reply) => {
@@ -130,15 +159,14 @@ function addSignIn(app: FastifyInstance, accounts: Accounts, storage: Storage): 
   });
 
   /** Without a password, the person who is signed in joins the campaign of an invite. */
-  app.post<{ Body: { token: string; username?: string; password?: string } }>(
+  app.post<{ Body: { token: string; username?: string; password?: string; wantsToken?: boolean } }>(
     "/api/links/use",
     { schema: bodyOf(["token"], ["username", "password"]) },
     async (request, reply) => {
       const { token, password } = request.body;
       const link = await accounts.describe(token);
       if (link.kind === "reset") {
-        setCookie(request, reply, await accounts.useToReset(token, password ?? ""));
-        return {};
+        return giveToken(request, reply, await accounts.useToReset(token, password ?? ""));
       }
       const isNew = password !== undefined || link.kind === "setup";
       const username = isNew ? (request.body.username ?? "").trim().toLowerCase() : await accounts.whoIs(tokenOf(request));
@@ -146,8 +174,7 @@ function addSignIn(app: FastifyInstance, accounts: Accounts, storage: Storage): 
       const signIn = await accounts.useToJoin(token, username, isNew ? (password ?? "") : null, (used) =>
         used.kind === "invite" ? join(storage, used.campaign, username) : adoptCampaigns(storage, username),
       );
-      if (signIn) setCookie(request, reply, signIn);
-      return {};
+      return { ...(signIn && giveToken(request, reply, signIn)), ...(link.kind === "invite" && { campaign: link.campaign }) };
     },
   );
 }

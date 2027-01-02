@@ -9,6 +9,9 @@ const accountsDir = path.resolve(process.env.ACCOUNTS_DIR ?? path.join(projectDi
 const host = process.env.HOST ?? "127.0.0.1";
 const port = Number(process.env.PORT ?? 3000);
 
+// The player app on GitHub Pages can reach this server unless the setting names other websites, or none.
+const playerApps = (process.env.PLAYER_APPS ?? "https://rokurou-lmb.github.io").split(",").map((origin) => origin.trim()).filter(Boolean);
+
 const contains = (outer: string, inner: string) => !path.relative(outer, inner).startsWith("..") && !path.isAbsolute(path.relative(outer, inner));
 if (contains(dataDir, accountsDir) || contains(accountsDir, dataDir)) {
   console.error("DATA_DIR and ACCOUNTS_DIR must be separate folders, and neither may be inside the other.");
@@ -31,7 +34,7 @@ if (command === "reset-password") {
   }
 }
 
-const app = await buildApp({ dataDir, accounts, webDir: path.join(projectDir, "dist/web"), logger: true });
+const app = await buildApp({ dataDir, accounts, webDir: path.join(projectDir, "dist/web"), logger: true, playerApps });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
   process.once(signal, () => void app.close().then(() => process.exit(0)));

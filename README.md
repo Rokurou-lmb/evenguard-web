@@ -36,7 +36,16 @@ Open <https://rokurou-lmb.github.io/evenguard-web/> and choose *Install* or *Add
 
 Everything stays on the device, in the browser's database. GitHub only delivers the app and never gets a character. **Save a copy** puts a character with its notes and pictures into a ZIP file of Markdown files, in the same folders as on the server. **Open a saved copy** adds such a file, or a single character's `.md` file, as a new character. Clearing the browser's data deletes the characters, so save copies.
 
-The app cannot join a campaign on a server yet.
+### Join a campaign
+
+Choose **Join a campaign**, paste the invite link from your DM, and pick a character. If you have an account on that server already, its address is enough.
+
+- While a character is in a campaign, the server has the main copy of the sheet. You and the DM can both change it.
+- **Notes** are the shared notes of the campaign. **My notes** are the character's own. They stay on the device, and neither the DM nor the other players can read them.
+- When the server does not answer, the app shows the sheet as it last saw it. You can read it then, but not change it.
+- **Leave** under **Party** ends the connection. The character stays on the device, and the campaign keeps its copy.
+
+The browser may ask whether the app may reach your local network. Allow it, because a private Tailscale address counts as one. The app remembers the sign-in in the browser's database, but not the password.
 
 ## What players see in a campaign
 
@@ -101,6 +110,7 @@ The first time, the server prints a link for creating your account. After that, 
 | `DATA_DIR` | `data` in this folder | Where the Markdown files are kept |
 | `ACCOUNTS_DIR` | `accounts` in this folder | Where the accounts are kept. It must be outside `DATA_DIR`. |
 | `PORT` | `3000` | The port of the server |
+| `PLAYER_APPS` | `https://rokurou-lmb.github.io` | The websites whose player app may connect to this server, separated by commas. Empty allows none. |
 | `HOST` | `127.0.0.1` | The address it answers on. `0.0.0.0` opens it to your network, where passwords then travel without encryption. |
 
 In the Docker image the folders are `/data` and `/accounts`, and `HOST` is `0.0.0.0` so that Docker can reach the app. `compose.yaml` opens it only to your own computer.
@@ -156,7 +166,7 @@ npm run typecheck
 
 - `src/server` is the Fastify server. `app.ts` has the routes and the access check, `storage.ts` keeps the campaigns, and `accounts.ts` keeps the accounts.
 - `src/web` is the React page.
-- `src/player` is the player app. It uses the sheet and the notes from `src/web`, and `files.ts` answers their requests from the browser's database instead of the server.
+- `src/player` is the player app. It uses the sheet and the notes from `src/web`, and `files.ts` answers their requests from the browser's database instead of the server. `campaigns.ts` sends them to a server for a character in a campaign.
 - `src/shared` has what all of them use: the types, the rules and the Markdown format.
 
 A change on `main` puts the player app on GitHub Pages. In the repository's settings, *Pages* needs *GitHub Actions* as its source.
@@ -165,15 +175,15 @@ To release a version, set it in `package.json` and `compose.yaml`, then publish 
 
 While you develop, the page is on port 5173, so change the port in the link for the first account.
 
-All requests except `GET /api/me`, signing in or out, and the two for links need the sign-in cookie.
+All requests except `GET /api/me`, signing in or out, and the two for links need the sign-in cookie. The player app has no cookie. It adds `wantsToken: true` when it signs in or uses a link, gets `{ token }`, and sends it as `Authorization: Bearer <token>`.
 
 | Request | What it does |
 | --- | --- |
-| `GET /api/me` | Says who is signed in |
+| `GET /api/me` | Says who is signed in, and the `apiVersion`, which goes up when an older player app can no longer use the server |
 | `PUT /api/me/theme` | Saves `{ theme }` for whoever is signed in, or `null` for the default |
 | `POST /api/sign-in`, `POST /api/sign-out` | Signs in with `{ username, password }`, or out |
 | `POST /api/links/check` | Says what the one-time link `{ token }` is for |
-| `POST /api/links/use` | Uses it with `{ token, username, password }`. Someone signed in can join with only the token. |
+| `POST /api/links/use` | Uses it with `{ token, username, password }`. Someone signed in can join with only the token. An invite returns the id of its `campaign`. |
 | `GET /api/campaigns/:campaign/members` | Lists the players. This and the next three are for the DM. |
 | `POST /api/campaigns/:campaign/invites` | Creates an invite |
 | `POST /api/campaigns/:campaign/members/:username/reset` | Creates a link for a new password |

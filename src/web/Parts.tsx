@@ -4,7 +4,7 @@ import { Divider, useShare } from "./Workspace.js";
 /** As in style.css: on such a screen the parts are one swipe apart. */
 const isNarrow = () => matchMedia("(max-width: 56rem)").matches;
 
-const LABELS = { character: "Character", party: "Party", notes: "Notes" } as const;
+const LABELS = { character: "Character", party: "Party", notes: "Notes", own: "My notes" } as const;
 export type Part = keyof typeof LABELS;
 
 /** Which of the parts a player looks at. */
@@ -64,7 +64,7 @@ export function useParts(order: readonly Part[]) {
 export function Parts({ parts, content }: { parts: ReturnType<typeof useParts>; content: Partial<Record<Part, ReactNode>> }) {
   const { order, tab, beside, setBeside, frame, followScroll, choose } = parts;
   const [share, resize] = useShare();
-  const isShown = (part: Part) => (beside ? part !== "party" : part === tab);
+  const isShown = (part: Part) => (beside ? part === "character" || part === "notes" : part === tab);
   return (
     <div className="player">
       <nav aria-label="Parts">

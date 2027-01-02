@@ -3,6 +3,7 @@ import type { InjectOptions, LightMyRequestResponse } from "fastify";
 import { Accounts } from "../src/server/accounts.js";
 import { buildApp } from "../src/server/app.js";
 
+export const PLAYER_APP = "https://player.example";
 export const PASSWORD = "correct horse";
 
 export interface Client {
@@ -14,7 +15,7 @@ export interface Client {
 export async function startServer(base: string) {
   const clock = { now: Date.now() };
   const accounts = new Accounts(path.join(base, "accounts"), () => clock.now);
-  const app = await buildApp({ dataDir: path.join(base, "data"), accounts });
+  const app = await buildApp({ dataDir: path.join(base, "data"), accounts, playerApps: [PLAYER_APP] });
 
   /** Sends requests like one browser, which keeps the cookie it was given. */
   function browser(): Client {
