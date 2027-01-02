@@ -114,6 +114,8 @@ The player then:
 2. Opens the Tailscale link and accepts it.
 3. Opens the Evenguard link and chooses a username and password.
 
+Players who use the [player app](../README.md#player-app) don't open the Evenguard link. They choose *Join a campaign* in the app and paste it there. They still need Tailscale.
+
 Each link lets one person in, so send it only to that person. The Evenguard link works for 7 days.
 
 ## Forgotten passwords

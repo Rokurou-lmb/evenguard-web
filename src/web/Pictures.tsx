@@ -1,9 +1,29 @@
-import { type ReactNode, useRef, useState } from "react";
-import { PICTURE_TYPES } from "../shared/types.js";
-import { messageOf } from "./api.js";
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type Kind, PICTURE_TYPES } from "../shared/types.js";
+import { api, messageOf } from "./api.js";
 
-/** A picture that opens in full size when it is pressed. */
-export function Picture({ src, alt, className = "" }: { src: string; alt: string; className?: string }) {
+interface PictureProps {
+  campaign: string;
+  kind: Kind;
+  id: string;
+  file: string;
+  alt: string;
+  className?: string;
+}
+
+/** A picture of a file. It opens in full size when it is pressed. */
+export function Picture({ campaign, kind, id, file, alt, className = "" }: PictureProps) {
+  const address = api.pictureUrl(campaign, kind, id, file);
+  const [fetched, setFetched] = useState<string>();
+  const isReady = typeof address === "string";
+  useEffect(() => {
+    if (isReady) return;
+    let active = true;
+    Promise.resolve(api.pictureUrl(campaign, kind, id, file)).then((found) => active && setFetched(found), () => {});
+    return () => void (active = false);
+  }, [isReady, campaign, kind, id, file]);
+  const src = isReady ? address : fetched;
+
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <>

@@ -8,6 +8,8 @@ services:
     user: "${EVENGUARD_USER:-1000:1000}"
     environment:
       PORT: ${PORT:-3000}
+      # Websites with the player app that may connect, separated by commas.
+      PLAYER_APPS: ${PLAYER_APPS-https://rokurou-lmb.github.io}
     ports:
       # Only this computer can reach the app. Tailscale shares it from here.
       - "127.0.0.1:${PORT:-3000}:${PORT:-3000}"

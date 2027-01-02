@@ -199,7 +199,7 @@ test("the first account takes over campaigns without a DM, and its link works on
   await mkdir(path.join(other, "data/old"), { recursive: true });
   await writeFile(path.join(other, "data/old/campaign.md"), "---\nname: Old # mine\n---\n\nHello\n");
   const fresh = await startServer(other);
-  expect((await fresh.browser().inject("/api/me")).json()).toEqual({ username: null, theme: null, needsSetup: true });
+  expect((await fresh.browser().inject("/api/me")).json()).toEqual({ apiVersion: 1, username: null, theme: null, needsSetup: true });
   const token = fresh.accounts.createSetupToken();
   const first = await fresh.setUp("lee");
   expect(await ids(first, "/api/campaigns")).toEqual(["old"]);

@@ -5,10 +5,10 @@ import "../web/style.css";
 import "../web/pictures.css";
 import "../web/themes.css";
 import { showLastTheme } from "../web/theme.js";
-import { files } from "./files.js";
+import { everywhere } from "./campaigns.js";
 import { PlayerApp } from "./PlayerApp.js";
 
-keepFilesIn(files);
+keepFilesIn(everywhere);
 showLastTheme();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

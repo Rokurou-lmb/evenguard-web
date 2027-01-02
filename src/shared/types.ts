@@ -99,7 +99,11 @@ export type Theme = (typeof THEMES)[number]["id"];
 
 export const isTheme = (value: unknown): value is Theme => THEMES.some(({ id }) => id === value);
 
+/** Goes up when an older player app and a newer server, or the other way round, no longer understand each other. */
+export const API_VERSION = 1;
+
 export interface Me {
+  apiVersion: number;
   username: string | null;
   /** Null for the default, which follows the light or dark setting of the device. */
   theme: Theme | null;
@@ -111,6 +115,13 @@ export interface Me {
 export interface Link {
   token: string;
   expires: string;
+}
+
+/** The answer to signing in or using a link. The page gets a cookie, and the player app a token that it sends itself. */
+export interface SignedIn {
+  token?: string;
+  /** The id of the campaign that an invite was for. */
+  campaign?: string;
 }
 
 /** What a one-time link is for. */

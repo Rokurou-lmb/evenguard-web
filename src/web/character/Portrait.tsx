@@ -29,7 +29,7 @@ export function Portrait(props: Props) {
   const { campaign, id, c } = props;
   const [error, setError] = useState("");
   if (c.portrait) {
-    return <Picture className="portrait" src={api.pictureUrl(campaign, "characters", id, c.portrait)} alt={c.name || "Main picture"} />;
+    return <Picture className="portrait" campaign={campaign} kind="characters" id={id} file={c.portrait} alt={c.name || "Main picture"} />;
   }
   return (
     <div>
@@ -64,7 +64,7 @@ export function Gallery({ alone, ...props }: Props & { alone?: boolean }) {
         <ul className="gallery">
           {c.pictures.map(({ file, caption }, index) => (
             <li key={file}>
-              <Picture src={api.pictureUrl(campaign, "characters", id, file)} alt={caption || `Picture ${index + 1}`} />
+              <Picture campaign={campaign} kind="characters" id={id} file={file} alt={caption || `Picture ${index + 1}`} />
               <input
                 aria-label={`Caption of picture ${index + 1}`}
                 placeholder="Caption"

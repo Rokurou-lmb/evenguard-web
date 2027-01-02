@@ -125,7 +125,7 @@ interface FormProps {
   onSubmit: (username: string, password: string) => Promise<unknown>;
 }
 
-function AccountForm({ title, button, askName, isNew, username = "", onSubmit }: FormProps) {
+export function AccountForm({ title, button, askName, isNew, username = "", onSubmit }: FormProps) {
   const [name, setName] = useState(username);
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);

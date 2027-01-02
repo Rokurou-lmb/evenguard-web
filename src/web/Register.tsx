@@ -98,7 +98,7 @@ export function Register({ campaign, isDm, usernames, visit, onOpen }: Props) {
 function Description({ campaign, entry: { id, name, portrait, about, error }, children }: { campaign: string; entry: RegisterEntry; children: ReactNode }) {
   return (
     <div className="description">
-      {portrait && <Picture src={api.pictureUrl(campaign, "characters", id, portrait)} alt={name} />}
+      {portrait && <Picture campaign={campaign} kind="characters" id={id} file={portrait} alt={name} />}
       <div>
         {children}
         {about && <p>{about}</p>}

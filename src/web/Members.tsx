@@ -88,7 +88,7 @@ function LinkBox({ title, token, expires }: Link & { title: string }) {
       </label>
       <button onClick={() => navigator.clipboard?.writeText(address).then(() => setCopied(true), () => {})}>{copied ? "Copied" : "Copy"}</button>
       <p className="quiet">
-        It works once, until {new Date(expires).toLocaleString()}. Send it only to the person it is for.
+        It works once, until {new Date(expires).toLocaleString()}. Send it only to the person it is for.{title.startsWith("Invite") && " They can open it in the browser, or paste it under “Join a campaign” in the player app."}
         {isLocal && " It starts with this computer's own address. Open the app at the address your players use before you make a link for them."}
       </p>
     </div>

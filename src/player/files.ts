@@ -22,6 +22,24 @@ export interface Character {
   name: string;
   /** The address of the main picture, or null. */
   picture: string | null;
+  /** The campaign that it is in, or null. */
+  link: Link | null;
+}
+
+/** A server that this device is signed in to. */
+export interface Server {
+  address: string;
+  username: string;
+  token: string;
+}
+
+/** Where a character is played. The server then has its main copy, and this device a copy of that. */
+export interface Link {
+  address: string;
+  campaign: string;
+  name: string;
+  /** False until the server has all pictures of the character. */
+  complete: boolean;
 }
 
 /** The files of one character, by their path in the folder. */
@@ -30,14 +48,16 @@ export interface Folder {
   pictures: Map<string, Blob>;
 }
 
+/** Links are kept by the folder of their character, and servers by their address. */
+const STORES = ["texts", "pictures", "links", "servers"] as const;
+
 let opened: Promise<IDBDatabase> | undefined;
 
 function open(): Promise<IDBDatabase> {
   return (opened ??= new Promise((resolve, reject) => {
-    const request = indexedDB.open("evenguard-player", 1);
+    const request = indexedDB.open("evenguard-player", 2);
     request.onupgradeneeded = () => {
-      request.result.createObjectStore("texts");
-      request.result.createObjectStore("pictures");
+      for (const name of STORES) if (!request.result.objectStoreNames.contains(name)) request.result.createObjectStore(name);
     };
     request.onsuccess = () => {
       // Another tab with a newer version of the app must not wait for this one.
@@ -54,13 +74,13 @@ function open(): Promise<IDBDatabase> {
   }));
 }
 
-type Stores = Record<"texts" | "pictures", IDBObjectStore>;
+type Stores = Record<(typeof STORES)[number], IDBObjectStore>;
 
 /** Runs one change completely or not at all. */
 async function run<T>(mode: IDBTransactionMode, task: (stores: Stores, done: (value: T) => void, fail: (problem: Error) => void) => void): Promise<T> {
   const database = await open();
   return new Promise<T>((resolve, reject) => {
-    const transaction = database.transaction(["texts", "pictures"], mode);
+    const transaction = database.transaction(STORES, mode);
     let result: T;
     let problem: Error | undefined;
     transaction.oncomplete = () => resolve(result);
@@ -69,7 +89,7 @@ async function run<T>(mode: IDBTransactionMode, task: (stores: Stores, done: (va
       reject(problem ?? new Error(full ? "There is no space left on this device." : `This could not be saved: ${messageOf(transaction.error)}`));
     };
     task(
-      { texts: transaction.objectStore("texts"), pictures: transaction.objectStore("pictures") },
+      Object.fromEntries(STORES.map((name) => [name, transaction.objectStore(name)])) as Stores,
       (value) => (result = value),
       (reason) => {
         problem = reason;
@@ -82,7 +102,7 @@ async function run<T>(mode: IDBTransactionMode, task: (stores: Stores, done: (va
 const inside = (prefix: string) => IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 
 /** Everything whose path starts with the prefix, in the order of the paths. */
-function readAll<T>(store: "texts" | "pictures", prefix = ""): Promise<[string, T][]> {
+function readAll<T>(store: keyof Stores, prefix = ""): Promise<[string, T][]> {
   return run("readonly", (stores, done) => {
     const found: [string, T][] = [];
     done(found);
@@ -111,7 +131,7 @@ function entryOf(id: string, text: string): Entry {
 /** Addresses of pictures, because the page cannot show a picture straight from the database. */
 const addresses = new Map<string, string>();
 
-function addressOf(path: string, picture: Blob): string {
+export function addressOf(path: string, picture: Blob): string {
   let address = addresses.get(path);
   if (!address) addresses.set(path, (address = URL.createObjectURL(picture)));
   return address;
@@ -131,8 +151,10 @@ async function fileName(picture: Blob): Promise<string> {
   return `${[...hash].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 32)}.${type}`;
 }
 
+export const knownAddress = (path: string) => addresses.get(path);
+
 /** The same calls as to the server, answered from this device. */
-export const files: Files = {
+export const files = {
   async listFiles(folder, kind, search = "") {
     const prefix = `${folder}/${kind}/`;
     return (await readAll<Text>("texts", prefix))
@@ -179,10 +201,11 @@ export const files: Files = {
   removePicture: (folder, kind, id, file) => run("readwrite", ({ pictures }) => void pictures.delete(`${folder}/${kind}/${id}/${file}`)),
 
   pictureUrl: (folder, kind, id, file) => addresses.get(`${folder}/${kind}/${id}/${file}`) ?? "",
-};
+} satisfies Files;
 
 export async function listCharacters(): Promise<Character[]> {
   const found = await readAll<Text>("texts");
+  const links = new Map(await readAll<Link>("links"));
   const characters: Character[] = [];
   for (const [path, { text }] of found) {
     const [folder = "", kind, id = ""] = path.split("/");
@@ -190,7 +213,7 @@ export async function listCharacters(): Promise<Character[]> {
     const { name, fields } = entryOf(id, text);
     await loadPictures(folder);
     const picture = isPicture(fields.portrait) ? files.pictureUrl(folder, "characters", id, fields.portrait) : "";
-    characters.push({ folder, id, name, picture: picture || null });
+    characters.push({ folder, id, name, picture: picture || null, link: links.get(folder) ?? null });
   }
   return characters.sort((a, b) => a.name.localeCompare(b.name) || a.folder.localeCompare(b.folder));
 }
@@ -226,7 +249,8 @@ export async function readFolder(folder: string): Promise<Folder> {
 }
 
 export async function removeCharacter(folder: string): Promise<void> {
-  await run("readwrite", ({ texts, pictures }) => {
+  await run("readwrite", ({ texts, pictures, links }) => {
+    links.delete(folder);
     texts.delete(inside(`${folder}/`));
     pictures.delete(inside(`${folder}/`));
   });
@@ -235,4 +259,32 @@ export async function removeCharacter(folder: string): Promise<void> {
     URL.revokeObjectURL(address);
     addresses.delete(path);
   }
+}
+
+export const saveLink = (folder: string, link: Link | null) =>
+  run<void>("readwrite", ({ links }) => void (link ? links.put(link, folder) : links.delete(folder)));
+
+export const readServers = async () => new Map(await readAll<Server>("servers"));
+export const saveServer = (server: Server) => run<void>("readwrite", ({ servers }) => void servers.put(server, server.address));
+
+/** Replaces the copy of a character with what its server has. */
+export function keepCopy(folder: string, id: string, { fields, body }: Pick<StoredFile, "fields" | "body">): Promise<void> {
+  const path = `${folder}/characters/${id}`;
+  return run<void>("readwrite", ({ texts }) => {
+    const request = texts.get(path);
+    request.onsuccess = () => void texts.put({ text: formatMarkdown(fields, body, (request.result as Text | undefined)?.text), version: newVersion() }, path);
+  });
+}
+
+/** Gives a character the file name that it has on the server. */
+export async function renameCharacter(folder: string, from: string, to: string): Promise<void> {
+  if (from === to) return;
+  const [texts, pictures] = [await readAll<Text>("texts", `${folder}/characters/${from}`), await readAll<Blob>("pictures", `${folder}/characters/${from}/`)];
+  const start = `${folder}/characters/`;
+  const move = (path: string) => start + to + path.slice(start.length + from.length);
+  await run<void>("readwrite", (stores) => {
+    for (const [path, text] of texts) void (stores.texts.delete(path), stores.texts.put(text, move(path)));
+    for (const [path, picture] of pictures) void (stores.pictures.delete(path), stores.pictures.put(picture, move(path)));
+  });
+  await loadPictures(folder);
 }
